@@ -1,0 +1,35 @@
+# Ghost Hunting — prototype
+
+This branch adds a first playable desktop prototype of the core hunt loop described in the project materials. It uses Unity primitives and the project's existing Input System package; no additional packages or scene edits are required.
+
+## Run it
+
+1. Open the project with Unity **6000.0.48f1**.
+2. Open `Assets/Scenes/SampleScene.unity` and press **Play**.
+3. Click the Game view to capture the mouse.
+
+The prototype bootstraps itself after the scene loads. It creates a desktop player, a simple floor, ambient light, ghosts, and the HUD.
+
+## Controls
+
+- **WASD** — move; **Shift** — move faster
+- **Mouse** — look around
+- **1** — EMF scanner (Poltergeist)
+- **2** — UV flashlight (Knocker)
+- **3** — flash (Shadow; cooldown 3 seconds)
+- **Hold left mouse button while aiming** — scan with EMF/UV for 2 seconds
+- **Click with flash selected** — weaken a Shadow
+- **4**, then click — capture a weakened ghost within 3 metres
+- **Esc** — pause/unpause; **R** — restart after the run
+
+A run contains five waves. Each later wave adds ghosts. The prototype uses placeholder spheres, colors, and simple pursuit behavior.
+
+## Current scope
+
+This is a desktop gameplay prototype, not a Quest MR build. The repository currently has no Meta XR SDK, OpenXR configuration, MRUK room scanning, passthrough setup, headset/controller input, spatial UI, or bHaptics integration. The generated floor and ghost positions are test geometry, not scanned room surfaces. Do not deploy this branch to a headset as an MR build yet.
+
+The next MR integration step is to add/configure Meta XR and MRUK for the project's supported Unity editor version, then replace the desktop rig and test floor with the Quest tracking origin, passthrough, room permission/scan flow, and MRUK-based safe spawn placement. The gameplay rules are kept in one small script for this first review; they should be split into room, wave, ghost, tool, and UI components as the MR scene is added.
+
+## Repository checks
+
+At the time this branch was prepared, the repository had no open pull requests, no open issues, no GitHub Actions workflow runs, and no configured CI workflows. There were no failed checks to debug. The Unity Editor/device build was not available in this environment, so this code still needs an editor compile and hands-on playtest before merging.
