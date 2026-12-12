@@ -27,7 +27,8 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private readonly List<GhostToolDisplay> toolDisplays = new List<GhostToolDisplay>();
     private Camera playerCamera;
     private Transform handAnchor;
-    private Tool currentTool;
+    private GhostToolDisplay heldTool;
+    private Tool CurrentTool => (Tool)heldTool.kind;
     private int wave = 1;
     private int captured;
     private int totalCaptured;
@@ -37,7 +38,6 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private float flashReadyAt;
     private bool finished;
     private bool paused;
-    private bool hasSelectedTool;
     private string status = "Выбери прибор из ряда рядом с игроком.";
     private Vector2 look;
     private Transform playerTransform;
@@ -136,39 +136,61 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private void HandleToolSelection()
     {
-        if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return;
+        var mouse = Mouse.current;
+        if (mouse == null) return;
 
         if (Cursor.lockState != CursorLockMode.Locked)
         {
-            Cursor.lockState = CursorLockMode.Locked;
+            if (mouse.leftButton.wasPressedThisFrame)
+                Cursor.lockState = CursorLockMode.Locked;
             return;
         }
 
-        if (TrySelectFloatingTool()) return;
-        if (!hasSelectedTool) return;
-        if (currentTool == Tool.Flash) TryFlash();
-        else if (currentTool == Tool.Trap) TryTrap();
+        if (mouse.rightButton.wasPressedThisFrame && heldTool != null)
+        {
+            DropHeldTool();
+            return;
+        }
+
+        if (!mouse.leftButton.wasPressedThisFrame || TrySelectTool()) return;
+        if (heldTool == null) return;
+        if (CurrentTool == Tool.Flash) TryFlash();
+        else if (CurrentTool == Tool.Trap) TryTrap();
     }
 
-    private bool TrySelectFloatingTool()
+    private bool TrySelectTool()
     {
         var ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
         if (!Physics.Raycast(ray, out var hit, 3f)) return false;
         var display = hit.collider.GetComponentInParent<GhostToolDisplay>();
         if (display == null) return false;
 
-        SelectTool((Tool)display.kind);
+        SelectTool(display);
         return true;
     }
 
-    private void SelectTool(Tool tool)
+    private void SelectTool(GhostToolDisplay display)
     {
-        currentTool = tool;
-        hasSelectedTool = true;
+        if (heldTool != null)
+            heldTool.ReturnToRow();
+
+        heldTool = display;
+        heldTool.PickUp(handAnchor);
         aimProgress = 0f;
-        status = "Выбран прибор: " + ToolName(tool) + ".";
-        foreach (var display in toolDisplays)
-            display.SetSelected((int)display.kind == (int)tool, handAnchor);
+        status = "Выбран прибор: " + ToolName(CurrentTool) + ".";
+    }
+
+    private void DropHeldTool()
+    {
+        var dropPosition = playerTransform.position + playerTransform.forward * 1.15f;
+        var probeOrigin = dropPosition + Vector3.up * 0.65f;
+        if (Physics.Raycast(probeOrigin, Vector3.down, out var groundHit, 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            dropPosition = groundHit.point;
+
+        heldTool.DropAt(dropPosition);
+        heldTool = null;
+        aimProgress = 0f;
+        status = "Прибор брошен. Наведи прицел и нажми ЛКМ, чтобы поднять.";
     }
 
     private void UpdateGhosts()
@@ -189,15 +211,15 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             }
         }
 
-        if (aimed == null || aimed.Weakened || !hasSelectedTool || !IsMatchingTool(aimed))
+        if (aimed == null || aimed.Weakened || heldTool == null || !IsMatchingTool(aimed))
         {
             aimProgress = 0f;
             if (aimed != null && !aimed.Weakened)
-                status = !hasSelectedTool
+                status = heldTool == null
                     ? "Сначала выбери прибор из ряда рядом с игроком."
                     : "Это " + GhostName(aimed.Kind) + ". Нужен прибор: " + RequiredTool(aimed.Kind) + ".";
         }
-        else if (currentTool == Tool.Flash)
+        else if (CurrentTool == Tool.Flash)
         {
             aimProgress = 0f;
         }
@@ -235,9 +257,9 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private bool IsMatchingTool(Ghost ghost)
     {
-        return (ghost.Kind == GhostKind.Knocker && currentTool == Tool.Uv) ||
-               (ghost.Kind == GhostKind.Shadow && currentTool == Tool.Flash) ||
-               (ghost.Kind == GhostKind.Poltergeist && currentTool == Tool.Emf);
+        return (ghost.Kind == GhostKind.Knocker && CurrentTool == Tool.Uv) ||
+               (ghost.Kind == GhostKind.Shadow && CurrentTool == Tool.Flash) ||
+               (ghost.Kind == GhostKind.Poltergeist && CurrentTool == Tool.Emf);
     }
 
     private void TryFlash()
@@ -311,7 +333,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             ghosts.Add(ghost);
         }
 
-        status = hasSelectedTool
+        status = heldTool != null
             ? "Волна " + wave + ": поймай " + waveTarget + " призраков."
             : "Волна " + wave + ": выбери прибор из ряда рядом с игроком.";
     }
@@ -332,6 +354,10 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private void ResetRun()
     {
         CancelInvoke();
+        foreach (var display in toolDisplays)
+            display.ReturnToRow();
+        heldTool = null;
+        aimProgress = 0f;
         foreach (var ghost in ghostPool) ghost.Root.SetActive(false);
         ghosts.Clear();
         wave = 1;
@@ -349,9 +375,9 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         GUI.Box(new Rect(16, 16, 350, 130), GUIContent.none);
         GUI.color = Color.white;
         GUI.Label(new Rect(32, 28, 320, 24), "GHOST HUNTING  •  ВОЛНА " + wave + "/5");
-        GUI.Label(new Rect(32, 55, 320, 24), "Поймано: " + captured + "/" + waveTarget + "    Прибор: " + (hasSelectedTool ? ToolName(currentTool) : "не выбран"));
+        GUI.Label(new Rect(32, 55, 320, 24), "Поймано: " + captured + "/" + waveTarget + "    Прибор: " + (heldTool != null ? ToolName(CurrentTool) : "не выбран"));
         GUI.Label(new Rect(32, 82, 320, 42), status);
-        GUI.Label(new Rect(32, 122, 700, 24), "WASD — движение · мышь — обзор · наведи взгляд на плавающий прибор и нажми ЛКМ · держи ЛКМ для сканирования");
+        GUI.Label(new Rect(32, 122, 700, 24), "WASD — движение · мышь — обзор · ЛКМ по прибору — взять · удерживать ЛКМ — сканировать · ПКМ — бросить");
         GUI.color = old;
 
         var centerX = Screen.width * 0.5f;

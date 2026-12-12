@@ -12,7 +12,8 @@ public sealed class GhostToolDisplay : MonoBehaviour
     private Vector3 baseScale;
     private Collider[] colliders;
     private bool homePoseCaptured;
-    private bool selected;
+    private bool isHeld;
+    private bool isDropped;
 
     private void Awake()
     {
@@ -52,40 +53,52 @@ public sealed class GhostToolDisplay : MonoBehaviour
 
     private void Update()
     {
-        if (selected)
-        {
-            transform.localPosition = Vector3.zero;
-            transform.localRotation = Quaternion.identity;
-            transform.localScale = baseScale;
-            return;
-        }
+        if (isHeld || isDropped) return;
 
         transform.localPosition = homePosition + Vector3.up * (Mathf.Sin(Time.time * 1.6f + phaseOffset) * 0.035f);
         transform.localRotation = homeRotation * Quaternion.Euler(0f, Mathf.Sin(Time.time * 0.8f + phaseOffset) * 7f, 0f);
-        transform.localScale = Vector3.Lerp(transform.localScale, baseScale, Time.deltaTime * 8f);
     }
 
-    public void SetSelected(bool value, Transform handAnchor)
+    public void PickUp(Transform handAnchor)
     {
         CacheHomePose();
-        if (selected == value) return;
-
-        selected = value;
-        if (selected)
-        {
-            transform.SetParent(handAnchor, false);
-            transform.localPosition = Vector3.zero;
-            transform.localRotation = Quaternion.identity;
-            foreach (var collider in colliders)
-                collider.enabled = false;
-            return;
-        }
-
-        transform.SetParent(homeParent, false);
-        transform.localPosition = homePosition;
-        transform.localRotation = homeRotation;
+        isHeld = true;
+        isDropped = false;
+        transform.SetParent(handAnchor, false);
+        transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
         transform.localScale = baseScale;
-        foreach (var collider in colliders)
-            collider.enabled = true;
+        SetCollidersEnabled(false);
+    }
+
+    public void ReturnToRow()
+    {
+        CacheHomePose();
+        isHeld = false;
+        isDropped = false;
+        transform.SetParent(homeParent, false);
+        transform.SetLocalPositionAndRotation(homePosition, homeRotation);
+        transform.localScale = baseScale;
+        SetCollidersEnabled(true);
+    }
+
+    public void DropAt(Vector3 groundPosition)
+    {
+        isHeld = false;
+        isDropped = true;
+        transform.SetParent(null, false);
+        transform.SetPositionAndRotation(groundPosition, Quaternion.identity);
+
+        // Align the bottom of the model with the surface.
+        var bottom = groundPosition.y;
+        foreach (var renderer in GetComponentsInChildren<Renderer>())
+            bottom = Mathf.Min(bottom, renderer.bounds.min.y);
+        transform.position += Vector3.up * (groundPosition.y - bottom + 0.01f);
+        SetCollidersEnabled(true);
+    }
+
+    private void SetCollidersEnabled(bool value)
+    {
+        foreach (var toolCollider in colliders)
+            toolCollider.enabled = value;
     }
 }
