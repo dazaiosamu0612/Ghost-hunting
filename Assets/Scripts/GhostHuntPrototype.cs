@@ -70,13 +70,23 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         controller = playerCamera.GetComponentInParent<CharacterController>();
         if (controller == null)
         {
+            var cameraWorldPosition = playerCamera.transform.position;
             var rig = new GameObject("Desktop Player");
-            rig.transform.position = playerCamera.transform.position;
+            rig.transform.position = new Vector3(cameraWorldPosition.x, 0f, cameraWorldPosition.z);
             playerCamera.transform.SetParent(rig.transform, true);
+            playerCamera.transform.localPosition = new Vector3(0f, 1.65f, 0f);
             controller = rig.AddComponent<CharacterController>();
             controller.height = 1.7f;
             controller.radius = 0.25f;
             controller.center = new Vector3(0f, 0.85f, 0f);
+        }
+
+        if (GameObject.Find("Prototype Floor") == null)
+        {
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.name = "Prototype Floor";
+            floor.transform.position = new Vector3(controller.transform.position.x, -0.1f, controller.transform.position.z);
+            floor.transform.localScale = new Vector3(30f, 0.2f, 30f);
         }
 
         if (FindObjectOfType<Light>() == null)
