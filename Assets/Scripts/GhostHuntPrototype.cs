@@ -377,8 +377,5 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         return kind == GhostKind.Knocker ? "Стукач" : kind == GhostKind.Shadow ? "Тень" : "Полтергейст";
     }
 
-    private static Color ColorFor(GhostKind kind)
-    {
-        return kind == GhostKind.Knocker ? KnockerColor : kind == GhostKind.Shadow ? ShadowColor : PoltergeistColor;
-    }
+
 }
