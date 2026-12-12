@@ -107,7 +107,7 @@ public static class GhostHuntSceneBuilder
         foreach (var filter in ghost.GetComponentsInChildren<MeshFilter>(true))
         {
             var mesh = filter.sharedMesh;
-            if (mesh == null || mesh.name == "Sphere" || AssetDatabase.Contains(mesh)) continue;
+            if (mesh == null || mesh.name == "Sphere" || mesh.name == "Cube" || AssetDatabase.Contains(mesh)) continue;
             AssetDatabase.CreateAsset(mesh, AssetDatabase.GenerateUniqueAssetPath(
                 ModelFolder + "/Модель_" + safeKind + ".asset"));
         }
