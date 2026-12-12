@@ -22,7 +22,7 @@ The prototype bootstraps itself after the scene loads. It creates a desktop play
 - **4**, then click — capture a weakened ghost within 3 metres
 - **Esc** — pause/unpause; **R** — restart after the run
 
-A run contains five waves. Each later wave adds ghosts. The prototype uses placeholder spheres, colors, and simple pursuit behavior.
+A run contains five waves. Each later wave adds ghosts. Ghosts use generated 3D meshes with separate silhouettes, glowing faces, and poltergeist debris. Their slow hover is anchored to a stable spawn position, and they approach without sudden push-back movement.
 
 ## Current scope
 
