@@ -44,6 +44,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
     {
+        if (UnityEngine.XR.XRSettings.enabled) return;
         if (FindObjectOfType<GhostHuntPrototype>() != null) return;
         var root = new GameObject("Ghost Hunting Prototype");
         root.AddComponent<GhostHuntPrototype>();
