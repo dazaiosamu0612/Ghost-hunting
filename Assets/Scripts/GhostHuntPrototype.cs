@@ -42,6 +42,8 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private static readonly Color KnockerColor = new Color(0.35f, 0.9f, 1f);
     private static readonly Color ShadowColor = new Color(0.72f, 0.55f, 1f);
     private static readonly Color PoltergeistColor = new Color(1f, 0.45f, 0.25f);
+    private static readonly Dictionary<GhostKind, Mesh> GhostMeshes = new Dictionary<GhostKind, Mesh>();
+    private static readonly Dictionary<string, Material> GhostMaterials = new Dictionary<string, Material>();
 
     private void Awake()
     {
@@ -283,7 +285,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     public static void BuildGhostVisual(GameObject root, GhostKind kind)
     {
-        var body = BuildGhostBody(kind);
+        var body = GetGhostBody(kind);
         root.AddComponent<MeshFilter>().sharedMesh = body;
         root.AddComponent<MeshRenderer>().sharedMaterial = CreateGhostMaterial(ColorFor(kind), 0.72f);
         root.AddComponent<MeshCollider>().sharedMesh = body;
@@ -343,10 +345,13 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private static Material CreateGhostMaterial(Color tint, float alpha)
     {
-        var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-        var material = new Material(shader);
         var color = tint;
         color.a = alpha;
+        var key = ColorUtility.ToHtmlStringRGBA(color);
+        if (GhostMaterials.TryGetValue(key, out var cached) && cached != null) return cached;
+
+        var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+        var material = new Material(shader);
         material.color = color;
         material.EnableKeyword("_EMISSION");
         material.SetColor("_EmissionColor", tint * 0.35f);
@@ -359,6 +364,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         material.EnableKeyword("_ALPHABLEND_ON");
         material.renderQueue = 3000;
+        GhostMaterials[key] = material;
         return material;
     }
 
