@@ -32,4 +32,4 @@ The next MR integration step is to add/configure Meta XR and MRUK for the projec
 
 ## Repository checks
 
-At the time this branch was prepared, the repository had no open pull requests, no open issues, no GitHub Actions workflow runs, and no configured CI workflows. There were no failed checks to debug. The Unity Editor/device build was not available in this environment, so this code still needs an editor compile and hands-on playtest before merging.
+Before this branch opened, the repository had no pull requests, no open issues, no GitHub Actions workflow runs, and no configured CI workflows. This branch is now available as a draft pull request. There were no failed checks to debug. The Unity Editor/device build was not available in this environment, so this code still needs an editor compile and hands-on playtest before merging.
