@@ -23,6 +23,9 @@ public static class GhostHuntSceneBuilder
 
         if (Camera.main != null && Camera.main.gameObject.scene == scene)
             Undo.DestroyObjectImmediate(Camera.main.gameObject);
+        var oldDirectionalLight = GameObject.Find("Directional Light");
+        if (oldDirectionalLight != null && oldDirectionalLight.scene == scene)
+            Undo.DestroyObjectImmediate(oldDirectionalLight);
 
         var root = new GameObject(RootName);
         Undo.RegisterCreatedObjectUndo(root, "Подготовить Ghost Hunting");
