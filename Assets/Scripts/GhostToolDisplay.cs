@@ -14,6 +14,7 @@ public sealed class GhostToolDisplay : MonoBehaviour
     private bool homePoseCaptured;
     private bool isHeld;
     private bool isDropped;
+    private Vector3 droppedPosition;
 
     private void Awake()
     {
@@ -53,10 +54,15 @@ public sealed class GhostToolDisplay : MonoBehaviour
 
     private void Update()
     {
-        if (isHeld || isDropped) return;
+        if (isHeld) return;
 
-        transform.localPosition = homePosition + Vector3.up * (Mathf.Sin(Time.time * 1.6f + phaseOffset) * 0.035f);
-        transform.localRotation = homeRotation * Quaternion.Euler(0f, Mathf.Sin(Time.time * 0.8f + phaseOffset) * 7f, 0f);
+        var restPosition = isDropped ? droppedPosition : homePosition;
+        var restRotation = isDropped ? Quaternion.identity : homeRotation;
+        var hover = Mathf.Sin(Time.time * 1.6f + phaseOffset) * 0.035f;
+        var yaw = Mathf.Sin(Time.time * 0.8f + phaseOffset) * 7f;
+        transform.SetLocalPositionAndRotation(
+            restPosition + Vector3.up * hover,
+            restRotation * Quaternion.Euler(0f, yaw, 0f));
     }
 
     public void PickUp(Transform handAnchor)
@@ -81,18 +87,13 @@ public sealed class GhostToolDisplay : MonoBehaviour
         SetCollidersEnabled(true);
     }
 
-    public void DropAt(Vector3 groundPosition)
+    public void DropAt(Vector3 position)
     {
         isHeld = false;
         isDropped = true;
+        droppedPosition = position;
         transform.SetParent(null, false);
-        transform.SetPositionAndRotation(groundPosition, Quaternion.identity);
-
-        // Align the bottom of the model with the surface.
-        var bottom = groundPosition.y;
-        foreach (var renderer in GetComponentsInChildren<Renderer>())
-            bottom = Mathf.Min(bottom, renderer.bounds.min.y);
-        transform.position += Vector3.up * (groundPosition.y - bottom + 0.01f);
+        transform.SetPositionAndRotation(droppedPosition, Quaternion.identity);
         SetCollidersEnabled(true);
     }
 

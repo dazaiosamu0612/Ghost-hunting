@@ -182,15 +182,14 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private void DropHeldTool()
     {
-        var dropPosition = playerTransform.position + playerTransform.forward * 1.15f;
-        var probeOrigin = dropPosition + Vector3.up * 0.65f;
-        if (Physics.Raycast(probeOrigin, Vector3.down, out var groundHit, 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            dropPosition = groundHit.point;
+        var dropPosition = playerTransform.position
+            + playerTransform.forward * 1.15f
+            + Vector3.up * 1.15f;
 
         heldTool.DropAt(dropPosition);
         heldTool = null;
         aimProgress = 0f;
-        status = "Прибор брошен. Наведи прицел и нажми ЛКМ, чтобы поднять.";
+        status = "Прибор оставлен в воздухе. Наведи прицел и нажми ЛКМ, чтобы взять.";
     }
 
     private void UpdateGhosts()
