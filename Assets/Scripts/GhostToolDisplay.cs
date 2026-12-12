@@ -14,6 +14,25 @@ public sealed class GhostToolDisplay : MonoBehaviour
     {
         homePosition = transform.localPosition;
         baseScale = transform.localScale;
+        ApplyPlaceholderMaterials();
+    }
+
+    private void ApplyPlaceholderMaterials()
+    {
+        var glow = kind == ToolType.Emf ? new Color(0.18f, 1f, 0.48f)
+            : kind == ToolType.Uv ? new Color(0.58f, 0.3f, 1f)
+            : kind == ToolType.Flash ? new Color(1f, 0.62f, 0.16f)
+            : new Color(0.18f, 0.82f, 1f);
+        foreach (var renderer in GetComponentsInChildren<Renderer>(true))
+        {
+            var part = renderer.gameObject.name;
+            var color = part.Contains("Body") || part.Contains("Handle") || part.Contains("Base")
+                ? new Color(0.08f, 0.10f, 0.14f) : glow;
+            var material = renderer.material;
+            material.color = color;
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", color * 0.35f);
+        }
     }
 
     private void Update()

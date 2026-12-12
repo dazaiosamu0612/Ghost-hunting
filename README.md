@@ -1,16 +1,14 @@
 # Ghost Hunting — prototype
 
-This branch adds a first playable desktop prototype of the core hunt loop described in the project materials. It uses the project's existing Input System package. Run the scene builder once in the Unity Editor; it writes the player, environment, manager, and ghost pool into the scene hierarchy and saves ghost meshes/materials as assets.
+This branch adds a first playable desktop prototype of the core hunt loop described in the project materials. It uses the project's existing Input System package. The player, environment, manager, floating tools, and ghost pool are serialized directly in the scene hierarchy.
 
 ## Run it
 
 1. Open the project with Unity **6000.0.48f1**.
 2. Open `Assets/Scenes/SampleScene.unity`.
-3. Select **Ghost Hunting → Подготовить сцену** from the top menu.
-4. Save the scene with **Ctrl+S**.
-5. Press **Play** and click the Game view to capture the mouse.
+3. Press **Play** and click the Game view to capture the mouse.
 
-The builder creates `Ghost Hunting Scene` in the Hierarchy, with `Game Manager`, `Player`, `Floating Tools`, `Environment`, and `Ghost Pool` children. The four temporary instrument models hover in a vertical stack in front of the player and are selected by aiming at them and clicking. Replace their placeholder geometry with art assets when those are provided. All 25 ghost objects are present but inactive until their wave begins. Play Mode only activates/deactivates those saved objects; it does not instantiate or destroy gameplay objects.
+`Ghost Hunting Scene` is already serialized in the Hierarchy, with `Game Manager`, `Player`, `Floating Tools`, `Environment`, and `Ghost Pool` children. The four temporary instrument models hover in a vertical stack in front of the player and are selected by aiming at them and clicking. Replace their placeholder geometry with art assets when those are provided. All 25 ghost objects are present but inactive until their wave begins. Play Mode only activates/deactivates those saved objects; it does not instantiate or destroy gameplay objects.
 
 ## Controls
 
@@ -22,7 +20,7 @@ The builder creates `Ghost Hunting Scene` in the Hierarchy, with `Game Manager`,
 - **Select the floating trap, then click** — capture a weakened ghost within 3 metres
 - **Esc** — pause/unpause; **R** — restart after the run
 
-A run contains five waves. Each later wave adds ghosts. Ghosts use generated 3D meshes with separate silhouettes, glowing faces, and poltergeist debris. Their slow hover is anchored to a stable spawn position, and they approach without sudden push-back movement.
+A run contains five waves. Each later wave adds ghosts. Ghost placeholder meshes, faces, and poltergeist debris are separate child objects in the scene hierarchy. Their slow hover is anchored to a stable spawn position, and they approach without sudden push-back movement.
 
 ## Current scope
 

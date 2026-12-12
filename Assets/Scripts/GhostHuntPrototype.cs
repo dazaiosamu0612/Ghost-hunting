@@ -38,21 +38,17 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private bool paused;
     private string status = "Найди призрака. Наведи прицел и используй подходящий прибор.";
     private Vector2 look;
-    private CharacterController controller;
+    private Transform playerTransform;
 
-    private static readonly Color KnockerColor = new Color(0.35f, 0.9f, 1f);
-    private static readonly Color ShadowColor = new Color(0.72f, 0.55f, 1f);
-    private static readonly Color PoltergeistColor = new Color(1f, 0.45f, 0.25f);
-    private static readonly Dictionary<GhostKind, Mesh> GhostMeshes = new Dictionary<GhostKind, Mesh>();
-    private static readonly Dictionary<string, Material> GhostMaterials = new Dictionary<string, Material>();
 
     private void Awake()
     {
         playerCamera = Camera.main;
-        controller = FindObjectOfType<CharacterController>();
-        if (playerCamera == null || controller == null)
+        var playerObject = GameObject.FindWithTag("Player");
+        playerTransform = playerObject != null ? playerObject.transform : null;
+        if (playerCamera == null || playerTransform == null)
         {
-            Debug.LogError("Ghost Hunting: в сцене нужны Main Camera и CharacterController. Используй меню Ghost Hunting > Подготовить сцену.");
+            Debug.LogError("Ghost Hunting: в сцене нужны Main Camera и объект Player с тегом Player.");
             enabled = false;
             return;
         }
@@ -119,13 +115,14 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             look.y -= Mouse.current != null ? Mouse.current.delta.ReadValue().y * 0.08f : 0f;
             look.y = Mathf.Clamp(look.y, -80f, 80f);
             playerCamera.transform.localRotation = Quaternion.Euler(look.y, 0f, 0f);
-            controller.transform.rotation = Quaternion.Euler(0f, look.x, 0f);
+            playerTransform.rotation = Quaternion.Euler(0f, look.x, 0f);
         }
 
         var x = ((Keyboard.current != null && Keyboard.current.dKey.isPressed) ? 1f : 0f) - ((Keyboard.current != null && Keyboard.current.aKey.isPressed) ? 1f : 0f);
         var z = ((Keyboard.current != null && Keyboard.current.wKey.isPressed) ? 1f : 0f) - ((Keyboard.current != null && Keyboard.current.sKey.isPressed) ? 1f : 0f);
-        var move = controller.transform.right * x + controller.transform.forward * z;
-        controller.SimpleMove(move.normalized * ((Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed) ? 4.5f : 2.7f));
+        var move = playerTransform.right * x + playerTransform.forward * z;
+        var speed = Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed ? 4.5f : 2.7f;
+        playerTransform.position += move.normalized * speed * Time.deltaTime;
     }
 
     private void HandleToolSelection()
@@ -213,7 +210,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
             if (!ghost.Weakened)
             {
-                var destination = controller.transform.position;
+                var destination = playerTransform.position;
                 destination.y = ghost.BasePosition.y;
                 var flatOffset = ghost.BasePosition - destination;
                 flatOffset.y = 0f;
@@ -254,7 +251,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         var nearest = 3f;
         foreach (var ghost in ghosts)
         {
-            var distance = Vector3.Distance(controller.transform.position, ghost.Root.transform.position);
+            var distance = Vector3.Distance(playerTransform.position, ghost.Root.transform.position);
             if (ghost.Weakened && distance < nearest)
             {
                 target = ghost;
@@ -302,149 +299,6 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         }
 
         status = "Волна " + wave + ": поймай " + waveTarget + " призраков.";
-    }
-
-    public static void BuildGhostVisual(GameObject root, GhostKind kind)
-    {
-        var body = GetGhostBody(kind);
-        root.AddComponent<MeshFilter>().sharedMesh = body;
-        root.AddComponent<MeshRenderer>().sharedMaterial = CreateGhostMaterial(ColorFor(kind), 0.72f);
-        root.AddComponent<MeshCollider>().sharedMesh = body;
-        AddGhostFace(root.transform, kind);
-        if (kind == GhostKind.Poltergeist) AddPoltergeistFragments(root.transform, ColorFor(kind));
-    }
-
-    private static Mesh GetGhostBody(GhostKind kind)
-    {
-        if (!GhostMeshes.TryGetValue(kind, out var mesh) || mesh == null)
-        {
-            mesh = BuildGhostBody(kind);
-            GhostMeshes[kind] = mesh;
-        }
-        return mesh;
-    }
-
-    private static Mesh BuildGhostBody(GhostKind kind)
-    {
-        const int segments = 24;
-        var height = kind == GhostKind.Shadow ? 1.8f : kind == GhostKind.Poltergeist ? 1.42f : 1.58f;
-        var width = kind == GhostKind.Shadow ? 0.72f : kind == GhostKind.Poltergeist ? 1.08f : 0.94f;
-        var depth = kind == GhostKind.Shadow ? 0.62f : kind == GhostKind.Poltergeist ? 0.82f : 0.72f;
-        float[] levels = { 0.03f, 0.08f, 0.24f, 0.48f, 0.69f, 0.82f, 0.94f, 1f };
-        float[] radii = kind == GhostKind.Poltergeist
-            ? new[] { 0.04f, 0.34f, 0.46f, 0.40f, 0.34f, 0.38f, 0.29f, 0.025f }
-            : kind == GhostKind.Shadow
-                ? new[] { 0.025f, 0.16f, 0.24f, 0.27f, 0.24f, 0.31f, 0.24f, 0.02f }
-                : new[] { 0.035f, 0.24f, 0.33f, 0.32f, 0.30f, 0.38f, 0.28f, 0.02f };
-
-        var vertices = new List<Vector3>();
-        var triangles = new List<int>();
-        for (var ring = 0; ring < levels.Length; ring++)
-        {
-            for (var segment = 0; segment <= segments; segment++)
-            {
-                var angle = (float)segment / segments * Mathf.PI * 2f;
-                var wave = kind == GhostKind.Knocker
-                    ? Mathf.Sin(angle * 5f + ring * 0.7f) * (1f - levels[ring]) * 0.12f
-                    : kind == GhostKind.Shadow
-                        ? Mathf.Sin(angle * 3f + ring) * 0.035f
-                        : Mathf.Sin(angle * 4f + ring * 0.4f) * 0.055f;
-                var radius = Mathf.Max(0.012f, radii[ring] + wave);
-                vertices.Add(new Vector3(Mathf.Cos(angle) * radius * width, levels[ring] * height,
-                    Mathf.Sin(angle) * radius * depth));
-            }
-        }
-
-        for (var ring = 0; ring < levels.Length - 1; ring++)
-        {
-            for (var segment = 0; segment < segments; segment++)
-            {
-                var lower = ring * (segments + 1) + segment;
-                var upper = lower + segments + 1;
-                triangles.Add(lower); triangles.Add(upper); triangles.Add(upper + 1);
-                triangles.Add(lower); triangles.Add(upper + 1); triangles.Add(lower + 1);
-            }
-        }
-
-        var mesh = new Mesh { name = GhostName(kind) + " sculpted body" };
-        mesh.SetVertices(vertices);
-        mesh.SetTriangles(triangles, 0);
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-        return mesh;
-    }
-
-    private static Material CreateGhostMaterial(Color tint, float alpha)
-    {
-        var color = tint;
-        color.a = alpha;
-        var key = ColorUtility.ToHtmlStringRGBA(color);
-        if (GhostMaterials.TryGetValue(key, out var cached) && cached != null) return cached;
-
-        var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-        var material = new Material(shader);
-        material.color = color;
-        material.EnableKeyword("_EMISSION");
-        material.SetColor("_EmissionColor", tint * 0.35f);
-        material.SetOverrideTag("RenderType", "Transparent");
-        material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-        material.SetInt("_ZWrite", 0);
-        material.SetFloat("_Mode", 3f);
-        material.SetFloat("_Surface", 1f);
-        material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-        material.EnableKeyword("_ALPHABLEND_ON");
-        material.renderQueue = 3000;
-        GhostMaterials[key] = material;
-        return material;
-    }
-
-    private static void AddGhostFace(Transform root, GhostKind kind)
-    {
-        var eyeColor = kind == GhostKind.Shadow ? new Color(1f, 0.72f, 1f)
-            : kind == GhostKind.Poltergeist ? new Color(1f, 0.82f, 0.52f)
-            : new Color(0.85f, 1f, 1f);
-        var eyeY = kind == GhostKind.Shadow ? 1.47f : kind == GhostKind.Poltergeist ? 1.16f : 1.28f;
-        for (var side = -1; side <= 1; side += 2)
-        {
-            var eye = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            eye.name = "Glowing eye";
-            eye.transform.SetParent(root, false);
-            eye.transform.localPosition = new Vector3(side * 0.105f, eyeY, 0.19f);
-            eye.transform.localScale = new Vector3(0.07f, 0.10f, 0.045f);
-            var eyeCollider = eye.GetComponent<Collider>();
-            if (Application.isPlaying) Destroy(eyeCollider);
-            else eyeCollider.enabled = false;
-            eye.GetComponent<Renderer>().sharedMaterial = CreateGhostMaterial(eyeColor, 1f);
-        }
-
-        var mouth = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        mouth.name = "Shadowed mouth";
-        mouth.transform.SetParent(root, false);
-        mouth.transform.localPosition = new Vector3(0f, eyeY - 0.16f, 0.20f);
-        mouth.transform.localScale = new Vector3(0.055f, 0.075f, 0.025f);
-        var mouthCollider = mouth.GetComponent<Collider>();
-        if (Application.isPlaying) Destroy(mouthCollider);
-        else mouthCollider.enabled = false;
-        mouth.GetComponent<Renderer>().sharedMaterial = CreateGhostMaterial(new Color(0.045f, 0.025f, 0.08f), 1f);
-    }
-
-    private static void AddPoltergeistFragments(Transform root, Color tint)
-    {
-        for (var i = 0; i < 3; i++)
-        {
-            var fragment = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            fragment.name = "Floating debris";
-            fragment.transform.SetParent(root, false);
-            var angle = i * Mathf.PI * 2f / 3f;
-            fragment.transform.localPosition = new Vector3(Mathf.Cos(angle) * 0.46f, 0.58f + i * 0.13f, Mathf.Sin(angle) * 0.38f);
-            fragment.transform.localRotation = Quaternion.Euler(i * 23f, i * 41f, i * 31f);
-            fragment.transform.localScale = new Vector3(0.13f, 0.16f, 0.12f);
-            var fragmentCollider = fragment.GetComponent<Collider>();
-            if (Application.isPlaying) Destroy(fragmentCollider);
-            else fragmentCollider.enabled = false;
-            fragment.GetComponent<Renderer>().sharedMaterial = CreateGhostMaterial(tint * 1.25f, 0.95f);
-        }
     }
 
     private void CompleteWave()
