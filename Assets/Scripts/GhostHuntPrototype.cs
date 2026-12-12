@@ -26,6 +26,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private readonly List<Ghost> ghostPool = new List<Ghost>();
     private readonly List<GhostToolDisplay> toolDisplays = new List<GhostToolDisplay>();
     private Camera playerCamera;
+    private Transform handAnchor;
     private Tool currentTool;
     private int wave = 1;
     private int captured;
@@ -49,6 +50,14 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         if (playerCamera == null || playerTransform == null)
         {
             Debug.LogError("Ghost Hunting: в сцене нужны Main Camera и объект Player с тегом Player.");
+            enabled = false;
+            return;
+        }
+
+        handAnchor = playerCamera.transform.Find("Held Item Anchor");
+        if (handAnchor == null)
+        {
+            Debug.LogError("Ghost Hunting: в Main Camera не найден объект Held Item Anchor.");
             enabled = false;
             return;
         }
@@ -157,7 +166,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         aimProgress = 0f;
         status = "Выбран прибор: " + ToolName(tool) + ".";
         foreach (var display in toolDisplays)
-            display.SetSelected((int)display.kind == (int)tool);
+            display.SetSelected((int)display.kind == (int)tool, handAnchor);
     }
 
     private void UpdateGhosts()
