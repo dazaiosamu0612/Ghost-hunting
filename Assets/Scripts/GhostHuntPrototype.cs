@@ -293,6 +293,16 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         if (kind == GhostKind.Poltergeist) AddPoltergeistFragments(root.transform, ColorFor(kind));
     }
 
+    private static Mesh GetGhostBody(GhostKind kind)
+    {
+        if (!GhostMeshes.TryGetValue(kind, out var mesh) || mesh == null)
+        {
+            mesh = BuildGhostBody(kind);
+            GhostMeshes[kind] = mesh;
+        }
+        return mesh;
+    }
+
     private static Mesh BuildGhostBody(GhostKind kind)
     {
         const int segments = 24;
