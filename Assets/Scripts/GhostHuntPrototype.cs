@@ -90,7 +90,12 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
         }
 
-        if (paused || finished) return;
+        if (paused) return;
+        if (finished)
+        {
+            if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) ResetRun();
+            return;
+        }
         HandleMovement();
         HandleToolSelection();
         UpdateGhosts();
