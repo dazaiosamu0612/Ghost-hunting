@@ -24,6 +24,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private readonly List<Ghost> ghosts = new List<Ghost>();
     private readonly List<Ghost> ghostPool = new List<Ghost>();
+    private readonly List<GhostToolDisplay> toolDisplays = new List<GhostToolDisplay>();
     private Camera playerCamera;
     private Tool currentTool;
     private int wave = 1;
@@ -55,6 +56,9 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             enabled = false;
             return;
         }
+
+        toolDisplays.AddRange(FindObjectsOfType<GhostToolDisplay>());
+        SelectTool(currentTool);
 
         var actors = FindObjectsOfType<GhostPrototypeActor>(true);
         System.Array.Sort(actors, (a, b) => a.index.CompareTo(b.index));
@@ -126,18 +130,28 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private void HandleToolSelection()
     {
-        if (Keyboard.current != null && Keyboard.current.digit1Key.wasPressedThisFrame) SelectTool(Tool.Emf);
-        if (Keyboard.current != null && Keyboard.current.digit2Key.wasPressedThisFrame) SelectTool(Tool.Uv);
-        if (Keyboard.current != null && Keyboard.current.digit3Key.wasPressedThisFrame) SelectTool(Tool.Flash);
-        if (Keyboard.current != null && Keyboard.current.digit4Key.wasPressedThisFrame) SelectTool(Tool.Trap);
+        if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return;
 
-        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
+        if (Cursor.lockState != CursorLockMode.Locked)
+        {
             Cursor.lockState = CursorLockMode.Locked;
+            return;
+        }
 
-        if (currentTool == Tool.Flash && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-            TryFlash();
-        if (currentTool == Tool.Trap && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-            TryTrap();
+        if (TrySelectFloatingTool()) return;
+        if (currentTool == Tool.Flash) TryFlash();
+        else if (currentTool == Tool.Trap) TryTrap();
+    }
+
+    private bool TrySelectFloatingTool()
+    {
+        var ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+        if (!Physics.Raycast(ray, out var hit, 3f)) return false;
+        var display = hit.collider.GetComponentInParent<GhostToolDisplay>();
+        if (display == null) return false;
+
+        SelectTool((Tool)display.kind);
+        return true;
     }
 
     private void SelectTool(Tool tool)
@@ -145,6 +159,8 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         currentTool = tool;
         aimProgress = 0f;
         status = "Выбран прибор: " + ToolName(tool) + ".";
+        foreach (var display in toolDisplays)
+            display.SetSelected((int)display.kind == (int)tool);
     }
 
     private void UpdateGhosts()
@@ -173,7 +189,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         }
         else if (currentTool == Tool.Flash)
         {
-            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) TryFlash();
+            aimProgress = 0f;
         }
         else if (Mouse.current != null && Mouse.current.leftButton.isPressed)
         {
@@ -466,7 +482,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         GUI.Label(new Rect(32, 28, 320, 24), "GHOST HUNTING  •  ВОЛНА " + wave + "/5");
         GUI.Label(new Rect(32, 55, 320, 24), "Поймано: " + captured + "/" + waveTarget + "    Прибор: " + ToolName(currentTool));
         GUI.Label(new Rect(32, 82, 320, 42), status);
-        GUI.Label(new Rect(32, 122, 700, 24), "WASD — движение · мышь — обзор · 1 EMF · 2 UV · 3 вспышка · 4 ловушка · ЛКМ — применить");
+        GUI.Label(new Rect(32, 122, 700, 24), "WASD — движение · мышь — обзор · наведи взгляд на плавающий прибор и нажми ЛКМ · держи ЛКМ для сканирования");
         GUI.color = old;
 
         var centerX = Screen.width * 0.5f;

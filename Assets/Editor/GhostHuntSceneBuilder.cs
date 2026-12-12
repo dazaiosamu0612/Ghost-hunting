@@ -45,6 +45,15 @@ public static class GhostHuntSceneBuilder
         cameraObject.transform.localPosition = new Vector3(0f, 1.65f, 0f);
         cameraObject.AddComponent<Camera>();
 
+        EnsureFolder("Assets/Generated");
+        EnsureFolder(ModelFolder);
+        EnsureFolder("Assets/Generated/ToolMaterials");
+        var floatingTools = Child(player.transform, "Floating Tools (перед игроком)");
+        BuildFloatingTool(floatingTools.transform, GhostToolDisplay.ToolType.Emf, new Vector3(0f, 1.50f, 1.25f), 0);
+        BuildFloatingTool(floatingTools.transform, GhostToolDisplay.ToolType.Uv, new Vector3(0f, 1.20f, 1.25f), 1);
+        BuildFloatingTool(floatingTools.transform, GhostToolDisplay.ToolType.Flash, new Vector3(0f, 0.90f, 1.25f), 2);
+        BuildFloatingTool(floatingTools.transform, GhostToolDisplay.ToolType.Trap, new Vector3(0f, 0.60f, 1.25f), 3);
+
         var environment = Child(root.transform, "Environment");
         var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
         floor.name = "Floor";
@@ -58,8 +67,6 @@ public static class GhostHuntSceneBuilder
         light.type = LightType.Directional;
         light.intensity = 0.8f;
 
-        EnsureFolder("Assets/Generated");
-        EnsureFolder(ModelFolder);
         var pool = Child(root.transform, "Ghost Pool (25, выключены до волны)");
 
         for (var index = 0; index < 25; index++)
@@ -83,6 +90,97 @@ public static class GhostHuntSceneBuilder
         EditorSceneManager.MarkSceneDirty(scene);
         Selection.activeGameObject = root;
         Debug.Log("Сцена подготовлена. Все 25 призраков находятся в выключенном пуле Hierarchy. Сохрани сцену (Ctrl+S).");
+    }
+
+    private static void BuildFloatingTool(Transform parent, GhostToolDisplay.ToolType type, Vector3 position, int index)
+    {
+        var root = Child(parent, ToolName(type));
+        root.transform.localPosition = position;
+        var display = root.AddComponent<GhostToolDisplay>();
+        display.kind = type;
+        display.phaseOffset = index * 1.3f;
+        var bounds = root.AddComponent<BoxCollider>();
+        bounds.size = type == GhostToolDisplay.ToolType.Uv
+            ? new Vector3(0.18f, 0.18f, 0.48f)
+            : new Vector3(0.28f, 0.30f, 0.20f);
+
+        var color = ToolColor(type);
+        var material = GetToolMaterial(type, color);
+        var dark = GetToolMaterial(type + "_корпус", new Color(0.08f, 0.10f, 0.14f));
+
+        if (type == GhostToolDisplay.ToolType.Emf)
+        {
+            AddPart(root.transform, PrimitiveType.Cube, "Корпус EMF", Vector3.zero, new Vector3(0.22f, 0.26f, 0.11f), dark, Quaternion.identity);
+            AddPart(root.transform, PrimitiveType.Cube, "Экран EMF", new Vector3(0f, 0.035f, 0.061f), new Vector3(0.15f, 0.10f, 0.015f), material, Quaternion.identity);
+            AddPart(root.transform, PrimitiveType.Sphere, "Световой датчик", new Vector3(0f, -0.085f, 0.065f), new Vector3(0.05f, 0.05f, 0.025f), material, Quaternion.identity);
+        }
+        else if (type == GhostToolDisplay.ToolType.Uv)
+        {
+            AddPart(root.transform, PrimitiveType.Cylinder, "УФ-фонарь", Vector3.zero, new Vector3(0.08f, 0.22f, 0.08f), dark, Quaternion.Euler(90f, 0f, 0f));
+            AddPart(root.transform, PrimitiveType.Sphere, "УФ-линза", new Vector3(0f, 0f, 0.22f), new Vector3(0.14f, 0.14f, 0.08f), material, Quaternion.identity);
+        }
+        else if (type == GhostToolDisplay.ToolType.Flash)
+        {
+            AddPart(root.transform, PrimitiveType.Cube, "Ручка вспышки", new Vector3(0f, -0.045f, 0f), new Vector3(0.12f, 0.18f, 0.10f), dark, Quaternion.identity);
+            AddPart(root.transform, PrimitiveType.Cube, "Головка вспышки", new Vector3(0f, 0.075f, 0f), new Vector3(0.24f, 0.10f, 0.18f), material, Quaternion.identity);
+            AddPart(root.transform, PrimitiveType.Sphere, "Лампа вспышки", new Vector3(0f, 0.075f, 0.095f), new Vector3(0.10f, 0.06f, 0.025f), dark, Quaternion.identity);
+        }
+        else
+        {
+            AddPart(root.transform, PrimitiveType.Cube, "Основание ловушки", new Vector3(0f, -0.10f, 0f), new Vector3(0.28f, 0.07f, 0.22f), dark, Quaternion.identity);
+            AddPart(root.transform, PrimitiveType.Cylinder, "Дуга ловушки", new Vector3(0f, 0.03f, 0f), new Vector3(0.10f, 0.17f, 0.10f), material, Quaternion.Euler(90f, 0f, 0f));
+            AddPart(root.transform, PrimitiveType.Sphere, "Индикатор ловушки", new Vector3(0f, -0.02f, 0.115f), new Vector3(0.06f, 0.06f, 0.025f), material, Quaternion.identity);
+        }
+    }
+
+    private static void AddPart(Transform parent, PrimitiveType shape, string name, Vector3 position, Vector3 scale, Material material, Quaternion rotation)
+    {
+        var part = GameObject.CreatePrimitive(shape);
+        part.name = name;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = position;
+        part.transform.localRotation = rotation;
+        part.transform.localScale = scale;
+        var collider = part.GetComponent<Collider>();
+        if (collider != null) collider.enabled = false;
+        part.GetComponent<Renderer>().sharedMaterial = material;
+    }
+
+    private static Material GetToolMaterial(GhostToolDisplay.ToolType type, Color color)
+    {
+        var path = "Assets/Generated/ToolMaterials/" + type + ".mat";
+        var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (existing != null) return existing;
+
+        var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+        var material = new Material(shader) { name = type.ToString() };
+        material.color = color;
+        material.EnableKeyword("_EMISSION");
+        material.SetColor("_EmissionColor", color * 0.25f);
+        AssetDatabase.CreateAsset(material, path);
+        return material;
+    }
+
+    private static Color ToolColor(GhostToolDisplay.ToolType type)
+    {
+        switch (type)
+        {
+            case GhostToolDisplay.ToolType.Emf: return new Color(0.20f, 0.95f, 0.52f);
+            case GhostToolDisplay.ToolType.Uv: return new Color(0.62f, 0.30f, 1f);
+            case GhostToolDisplay.ToolType.Flash: return new Color(1f, 0.62f, 0.18f);
+            default: return new Color(0.20f, 0.82f, 1f);
+        }
+    }
+
+    private static string ToolName(GhostToolDisplay.ToolType type)
+    {
+        switch (type)
+        {
+            case GhostToolDisplay.ToolType.Emf: return "Плавающий EMF";
+            case GhostToolDisplay.ToolType.Uv: return "Плавающий УФ-фонарь";
+            case GhostToolDisplay.ToolType.Flash: return "Плавающая вспышка";
+            default: return "Плавающая ловушка";
+        }
     }
 
     private static GameObject Child(Transform parent, string name)

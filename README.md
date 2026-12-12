@@ -10,18 +10,16 @@ This branch adds a first playable desktop prototype of the core hunt loop descri
 4. Save the scene with **Ctrl+S**.
 5. Press **Play** and click the Game view to capture the mouse.
 
-The builder creates `Ghost Hunting Scene` in the Hierarchy, with `Game Manager`, `Player`, `Environment`, and `Ghost Pool` children. All 25 ghost objects are present but inactive until their wave begins. Play Mode only activates/deactivates those saved objects; it does not instantiate or destroy gameplay objects.
+The builder creates `Ghost Hunting Scene` in the Hierarchy, with `Game Manager`, `Player`, `Floating Tools`, `Environment`, and `Ghost Pool` children. The four temporary instrument models hover in a vertical stack in front of the player and are selected by aiming at them and clicking. Replace their placeholder geometry with art assets when those are provided. All 25 ghost objects are present but inactive until their wave begins. Play Mode only activates/deactivates those saved objects; it does not instantiate or destroy gameplay objects.
 
 ## Controls
 
 - **WASD** — move; **Shift** — move faster
 - **Mouse** — look around
-- **1** — EMF scanner (Poltergeist)
-- **2** — UV flashlight (Knocker)
-- **3** — flash (Shadow; cooldown 3 seconds)
-- **Hold left mouse button while aiming** — scan with EMF/UV for 2 seconds
-- **Click with flash selected** — weaken a Shadow
-- **4**, then click — capture a weakened ghost within 3 metres
+- **Look at a floating instrument and click** — select it
+- **Hold left mouse button while aiming** — use EMF/UV on a ghost for 2 seconds
+- **Click while looking at a Shadow** — use the flash (3-second cooldown)
+- **Select the floating trap, then click** — capture a weakened ghost within 3 metres
 - **Esc** — pause/unpause; **R** — restart after the run
 
 A run contains five waves. Each later wave adds ghosts. Ghosts use generated 3D meshes with separate silhouettes, glowing faces, and poltergeist debris. Their slow hover is anchored to a stable spawn position, and they approach without sudden push-back movement.
