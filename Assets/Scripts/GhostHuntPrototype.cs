@@ -37,7 +37,8 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private float flashReadyAt;
     private bool finished;
     private bool paused;
-    private string status = "Найди призрака. Наведи прицел и используй подходящий прибор.";
+    private bool hasSelectedTool;
+    private string status = "Выбери прибор из ряда рядом с игроком.";
     private Vector2 look;
     private Transform playerTransform;
 
@@ -63,7 +64,6 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         }
 
         toolDisplays.AddRange(FindObjectsOfType<GhostToolDisplay>());
-        SelectTool(currentTool);
 
         var actors = FindObjectsOfType<GhostPrototypeActor>(true);
         System.Array.Sort(actors, (a, b) => a.index.CompareTo(b.index));
@@ -145,6 +145,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         }
 
         if (TrySelectFloatingTool()) return;
+        if (!hasSelectedTool) return;
         if (currentTool == Tool.Flash) TryFlash();
         else if (currentTool == Tool.Trap) TryTrap();
     }
@@ -163,6 +164,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private void SelectTool(Tool tool)
     {
         currentTool = tool;
+        hasSelectedTool = true;
         aimProgress = 0f;
         status = "Выбран прибор: " + ToolName(tool) + ".";
         foreach (var display in toolDisplays)
@@ -187,11 +189,13 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             }
         }
 
-        if (aimed == null || aimed.Weakened || !IsMatchingTool(aimed))
+        if (aimed == null || aimed.Weakened || !hasSelectedTool || !IsMatchingTool(aimed))
         {
             aimProgress = 0f;
             if (aimed != null && !aimed.Weakened)
-                status = "Это " + GhostName(aimed.Kind) + ". Нужен прибор: " + RequiredTool(aimed.Kind) + ".";
+                status = !hasSelectedTool
+                    ? "Сначала выбери прибор из ряда рядом с игроком."
+                    : "Это " + GhostName(aimed.Kind) + ". Нужен прибор: " + RequiredTool(aimed.Kind) + ".";
         }
         else if (currentTool == Tool.Flash)
         {
@@ -307,7 +311,9 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             ghosts.Add(ghost);
         }
 
-        status = "Волна " + wave + ": поймай " + waveTarget + " призраков.";
+        status = hasSelectedTool
+            ? "Волна " + wave + ": поймай " + waveTarget + " призраков."
+            : "Волна " + wave + ": выбери прибор из ряда рядом с игроком.";
     }
 
     private void CompleteWave()
@@ -343,7 +349,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         GUI.Box(new Rect(16, 16, 350, 130), GUIContent.none);
         GUI.color = Color.white;
         GUI.Label(new Rect(32, 28, 320, 24), "GHOST HUNTING  •  ВОЛНА " + wave + "/5");
-        GUI.Label(new Rect(32, 55, 320, 24), "Поймано: " + captured + "/" + waveTarget + "    Прибор: " + ToolName(currentTool));
+        GUI.Label(new Rect(32, 55, 320, 24), "Поймано: " + captured + "/" + waveTarget + "    Прибор: " + (hasSelectedTool ? ToolName(currentTool) : "не выбран"));
         GUI.Label(new Rect(32, 82, 320, 42), status);
         GUI.Label(new Rect(32, 122, 700, 24), "WASD — движение · мышь — обзор · наведи взгляд на плавающий прибор и нажми ЛКМ · держи ЛКМ для сканирования");
         GUI.color = old;
