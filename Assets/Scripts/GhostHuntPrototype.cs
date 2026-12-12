@@ -1,0 +1,384 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// A dependency-free playable desktop prototype for the Ghost Hunting project.
+/// It intentionally uses Unity's built-in primitives so the core loop can be
+/// reviewed before Meta XR/MRUK packages and a Quest scene are configured.
+/// </summary>
+public sealed class GhostHuntPrototype : MonoBehaviour
+{
+    private enum Tool { Emf, Uv, Flash, Trap }
+    private enum GhostKind { Knocker, Shadow, Poltergeist }
+
+    private sealed class Ghost
+    {
+        public GameObject Root;
+        public GhostKind Kind;
+        public float Progress;
+        public bool Weakened;
+        public float Phase;
+    }
+
+    private readonly List<Ghost> ghosts = new List<Ghost>();
+    private Camera playerCamera;
+    private Tool currentTool;
+    private int wave = 1;
+    private int captured;
+    private int totalCaptured;
+    private int waveTarget;
+    private float waveElapsed;
+    private float aimProgress;
+    private float flashReadyAt;
+    private bool finished;
+    private bool paused;
+    private string status = "Найди призрака. Наведи прицел и используй подходящий прибор.";
+    private Vector2 look;
+    private CharacterController controller;
+
+    private static readonly Color KnockerColor = new Color(0.35f, 0.9f, 1f);
+    private static readonly Color ShadowColor = new Color(0.72f, 0.55f, 1f);
+    private static readonly Color PoltergeistColor = new Color(1f, 0.45f, 0.25f);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Bootstrap()
+    {
+        if (FindObjectOfType<GhostHuntPrototype>() != null) return;
+        var root = new GameObject("Ghost Hunting Prototype");
+        root.AddComponent<GhostHuntPrototype>();
+    }
+
+    private void Awake()
+    {
+        SetupPlayer();
+        StartWave();
+        Cursor.lockState = CursorLockMode.Locked;
+    }
+
+    private void SetupPlayer()
+    {
+        playerCamera = Camera.main;
+        if (playerCamera == null)
+        {
+            var cameraObject = new GameObject("Main Camera");
+            cameraObject.tag = "MainCamera";
+            playerCamera = cameraObject.AddComponent<Camera>();
+            cameraObject.transform.position = new Vector3(0f, 1.65f, 0f);
+        }
+
+        controller = playerCamera.GetComponentInParent<CharacterController>();
+        if (controller == null)
+        {
+            var rig = new GameObject("Desktop Player");
+            rig.transform.position = playerCamera.transform.position;
+            playerCamera.transform.SetParent(rig.transform, true);
+            controller = rig.AddComponent<CharacterController>();
+            controller.height = 1.7f;
+            controller.radius = 0.25f;
+            controller.center = new Vector3(0f, 0.85f, 0f);
+        }
+
+        if (FindObjectOfType<Light>() == null)
+        {
+            var lightObject = new GameObject("Prototype Light");
+            lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            var light = lightObject.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 0.8f;
+        }
+    }
+
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            paused = !paused;
+            Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
+        }
+
+        if (paused || finished) return;
+        HandleMovement();
+        HandleToolSelection();
+        UpdateGhosts();
+        waveElapsed += Time.deltaTime;
+
+        if (Input.GetKeyDown(KeyCode.R))
+        {
+            ResetRun();
+        }
+    }
+
+    private void HandleMovement()
+    {
+        if (Cursor.lockState == CursorLockMode.Locked)
+        {
+            look.x += Input.GetAxis("Mouse X") * 2.2f;
+            look.y -= Input.GetAxis("Mouse Y") * 2.2f;
+            look.y = Mathf.Clamp(look.y, -80f, 80f);
+            playerCamera.transform.localRotation = Quaternion.Euler(look.y, 0f, 0f);
+            controller.transform.rotation = Quaternion.Euler(0f, look.x, 0f);
+        }
+
+        var x = Input.GetAxisRaw("Horizontal");
+        var z = Input.GetAxisRaw("Vertical");
+        var move = controller.transform.right * x + controller.transform.forward * z;
+        controller.SimpleMove(move.normalized * (Input.GetKey(KeyCode.LeftShift) ? 4.5f : 2.7f));
+    }
+
+    private void HandleToolSelection()
+    {
+        if (Input.GetKeyDown(KeyCode.Alpha1)) SelectTool(Tool.Emf);
+        if (Input.GetKeyDown(KeyCode.Alpha2)) SelectTool(Tool.Uv);
+        if (Input.GetKeyDown(KeyCode.Alpha3)) SelectTool(Tool.Flash);
+        if (Input.GetKeyDown(KeyCode.Alpha4)) SelectTool(Tool.Trap);
+
+        if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
+            Cursor.lockState = CursorLockMode.Locked;
+
+        if (currentTool == Tool.Flash && Input.GetMouseButtonDown(0))
+            TryFlash();
+        if (currentTool == Tool.Trap && Input.GetMouseButtonDown(0))
+            TryTrap();
+    }
+
+    private void SelectTool(Tool tool)
+    {
+        currentTool = tool;
+        aimProgress = 0f;
+        status = "Выбран прибор: " + ToolName(tool) + ".";
+    }
+
+    private void UpdateGhosts()
+    {
+        if (ghosts.Count == 0) return;
+        var ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+        Ghost aimed = null;
+        if (Physics.Raycast(ray, out var hit, 12f))
+        {
+            for (var i = 0; i < ghosts.Count; i++)
+            {
+                if (hit.transform == ghosts[i].Root.transform ||
+                    hit.transform.IsChildOf(ghosts[i].Root.transform))
+                {
+                    aimed = ghosts[i];
+                    break;
+                }
+            }
+        }
+
+        if (aimed == null || aimed.Weakened || !IsMatchingTool(aimed))
+        {
+            aimProgress = 0f;
+            if (aimed != null && !aimed.Weakened)
+                status = "Это " + GhostName(aimed.Kind) + ". Нужен прибор: " + RequiredTool(aimed.Kind) + ".";
+        }
+        else if (currentTool == Tool.Flash)
+        {
+            if (Input.GetMouseButtonDown(0)) TryFlash();
+        }
+        else if (Input.GetMouseButton(0))
+        {
+            aimProgress += Time.deltaTime;
+            if (aimProgress >= 2f)
+            {
+                aimed.Weakened = true;
+                aimProgress = 0f;
+                status = GhostName(aimed.Kind) + " ослаблен! Поставь ловушку рядом (4).";
+            }
+        }
+
+        for (var i = ghosts.Count - 1; i >= 0; i--)
+        {
+            var ghost = ghosts[i];
+            ghost.Phase += Time.deltaTime;
+            ghost.Root.transform.position += Vector3.up * (Mathf.Sin(ghost.Phase * 2f) * 0.003f);
+            ghost.Root.transform.LookAt(playerCamera.transform.position);
+            if (!ghost.Weakened)
+            {
+                var direction = (controller.transform.position - ghost.Root.transform.position).normalized;
+                ghost.Root.transform.position += direction * (0.12f + wave * 0.025f) * Time.deltaTime;
+                if (Vector3.Distance(controller.transform.position, ghost.Root.transform.position) < 1f)
+                {
+                    status = "Призрак слишком близко! Отойди и продолжай поиск.";
+                    ghost.Root.transform.position -= direction * 0.7f;
+                }
+            }
+        }
+    }
+
+    private bool IsMatchingTool(Ghost ghost)
+    {
+        return (ghost.Kind == GhostKind.Knocker && currentTool == Tool.Uv) ||
+               (ghost.Kind == GhostKind.Shadow && currentTool == Tool.Flash) ||
+               (ghost.Kind == GhostKind.Poltergeist && currentTool == Tool.Emf);
+    }
+
+    private void TryFlash()
+    {
+        if (Time.time < flashReadyAt) return;
+        flashReadyAt = Time.time + 3f;
+        var ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+        if (Physics.Raycast(ray, out var hit, 12f))
+        {
+            var ghost = FindGhost(hit.transform);
+            if (ghost != null && ghost.Kind == GhostKind.Shadow && !ghost.Weakened)
+            {
+                ghost.Weakened = true;
+                status = "Тень ослаблена вспышкой! Поставь ловушку рядом (4).";
+                return;
+            }
+        }
+        status = "Вспышка сработала. Перезарядка 3 секунды.";
+    }
+
+    private void TryTrap()
+    {
+        Ghost target = null;
+        var nearest = 3f;
+        foreach (var ghost in ghosts)
+        {
+            var distance = Vector3.Distance(controller.transform.position, ghost.Root.transform.position);
+            if (ghost.Weakened && distance < nearest)
+            {
+                target = ghost;
+                nearest = distance;
+            }
+        }
+
+        if (target == null)
+        {
+            status = "Ловушка ставится рядом с ослабленным призраком (до 3 м).";
+            return;
+        }
+
+        Destroy(target.Root);
+        ghosts.Remove(target);
+        captured++;
+        totalCaptured++;
+        status = "Призрак пойман!";
+        if (captured >= waveTarget) CompleteWave();
+    }
+
+    private Ghost FindGhost(Transform hit)
+    {
+        foreach (var ghost in ghosts)
+            if (hit == ghost.Root.transform || hit.IsChildOf(ghost.Root.transform)) return ghost;
+        return null;
+    }
+
+    private void StartWave()
+    {
+        captured = 0;
+        waveTarget = 2 + wave;
+        waveElapsed = 0f;
+        for (var i = 0; i < waveTarget; i++) SpawnGhost();
+        status = "Волна " + wave + ": поймай " + waveTarget + " призраков.";
+    }
+
+    private void SpawnGhost()
+    {
+        var angle = Random.Range(0f, Mathf.PI * 2f);
+        var distance = Random.Range(3.2f, 6.5f);
+        var position = controller.transform.position + new Vector3(Mathf.Cos(angle) * distance, Random.Range(0.6f, 1.8f), Mathf.Sin(angle) * distance);
+        var kind = (GhostKind)Random.Range(0, 3);
+        var root = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        root.name = GhostName(kind);
+        root.transform.position = position;
+        root.transform.localScale = new Vector3(0.65f, 1.05f, 0.4f);
+        var renderer = root.GetComponent<Renderer>();
+        var material = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+        var color = ColorFor(kind);
+        color.a = 0.68f;
+        material.color = color;
+        material.SetFloat("_Mode", 3f);
+        material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        material.SetInt("_ZWrite", 0);
+        material.EnableKeyword("_ALPHABLEND_ON");
+        material.renderQueue = 3000;
+        renderer.material = material;
+        ghosts.Add(new Ghost { Root = root, Kind = kind });
+    }
+
+    private void CompleteWave()
+    {
+        if (wave >= 5)
+        {
+            finished = true;
+            status = "Охота завершена! Поймано призраков: " + totalCaptured + ". Нажми R для новой игры.";
+            return;
+        }
+        wave++;
+        status = "Волна пройдена. Подготовься к следующей.";
+        Invoke(nameof(StartWave), 2f);
+    }
+
+    private void ResetRun()
+    {
+        CancelInvoke();
+        foreach (var ghost in ghosts) if (ghost.Root != null) Destroy(ghost.Root);
+        ghosts.Clear();
+        wave = 1;
+        totalCaptured = 0;
+        finished = false;
+        paused = false;
+        StartWave();
+        Cursor.lockState = CursorLockMode.Locked;
+    }
+
+    private void OnGUI()
+    {
+        var old = GUI.color;
+        GUI.color = new Color(0.02f, 0.03f, 0.06f, 0.8f);
+        GUI.Box(new Rect(16, 16, 350, 130), GUIContent.none);
+        GUI.color = Color.white;
+        GUI.Label(new Rect(32, 28, 320, 24), "GHOST HUNTING  •  ВОЛНА " + wave + "/5");
+        GUI.Label(new Rect(32, 55, 320, 24), "Поймано: " + captured + "/" + waveTarget + "    Прибор: " + ToolName(currentTool));
+        GUI.Label(new Rect(32, 82, 320, 42), status);
+        GUI.Label(new Rect(32, 122, 700, 24), "WASD — движение · мышь — обзор · 1 EMF · 2 UV · 3 вспышка · 4 ловушка · ЛКМ — применить");
+        GUI.color = old;
+
+        var centerX = Screen.width * 0.5f;
+        var centerY = Screen.height * 0.5f;
+        GUI.Label(new Rect(centerX - 5, centerY - 12, 24, 24), "+");
+        if (aimProgress > 0f)
+        {
+            GUI.Box(new Rect(centerX - 100, centerY + 24, 200, 16), GUIContent.none);
+            GUI.color = new Color(0.3f, 0.85f, 1f);
+            GUI.Box(new Rect(centerX - 98, centerY + 26, 196f * Mathf.Clamp01(aimProgress / 2f), 12), GUIContent.none);
+            GUI.color = old;
+        }
+
+        if (paused)
+        {
+            GUI.Box(new Rect(Screen.width / 2f - 120, Screen.height / 2f - 40, 240, 80), "Пауза
+Нажми Esc, чтобы продолжить");
+        }
+    }
+
+    private static string ToolName(Tool tool)
+    {
+        switch (tool)
+        {
+            case Tool.Emf: return "EMF-сканер";
+            case Tool.Uv: return "УФ-фонарь";
+            case Tool.Flash: return "вспышка";
+            default: return "ловушка";
+        }
+    }
+
+    private static string RequiredTool(GhostKind kind)
+    {
+        return kind == GhostKind.Knocker ? "УФ-фонарь" : kind == GhostKind.Shadow ? "вспышка" : "EMF-сканер";
+    }
+
+    private static string GhostName(GhostKind kind)
+    {
+        return kind == GhostKind.Knocker ? "Стукач" : kind == GhostKind.Shadow ? "Тень" : "Полтергейст";
+    }
+
+    private static Color ColorFor(GhostKind kind)
+    {
+        return kind == GhostKind.Knocker ? KnockerColor : kind == GhostKind.Shadow ? ShadowColor : PoltergeistColor;
+    }
+}
