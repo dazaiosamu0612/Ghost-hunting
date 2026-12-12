@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>
 /// A dependency-free playable desktop prototype for the Ghost Hunting project.
@@ -90,7 +91,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             paused = !paused;
             Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
@@ -102,7 +103,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         UpdateGhosts();
         waveElapsed += Time.deltaTime;
 
-        if (Input.GetKeyDown(KeyCode.R))
+        if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
         {
             ResetRun();
         }
@@ -112,27 +113,27 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     {
         if (Cursor.lockState == CursorLockMode.Locked)
         {
-            look.x += Input.GetAxis("Mouse X") * 2.2f;
-            look.y -= Input.GetAxis("Mouse Y") * 2.2f;
+            look.x += Mouse.current != null ? Mouse.current.delta.ReadValue().x * 0.08f : 0f;
+            look.y -= Mouse.current != null ? Mouse.current.delta.ReadValue().y * 0.08f : 0f;
             look.y = Mathf.Clamp(look.y, -80f, 80f);
             playerCamera.transform.localRotation = Quaternion.Euler(look.y, 0f, 0f);
             controller.transform.rotation = Quaternion.Euler(0f, look.x, 0f);
         }
 
-        var x = Input.GetAxisRaw("Horizontal");
-        var z = Input.GetAxisRaw("Vertical");
+        var x = ((Keyboard.current != null && Keyboard.current.dKey.isPressed) ? 1f : 0f) - ((Keyboard.current != null && Keyboard.current.aKey.isPressed) ? 1f : 0f);
+        var z = ((Keyboard.current != null && Keyboard.current.wKey.isPressed) ? 1f : 0f) - ((Keyboard.current != null && Keyboard.current.sKey.isPressed) ? 1f : 0f);
         var move = controller.transform.right * x + controller.transform.forward * z;
-        controller.SimpleMove(move.normalized * (Input.GetKey(KeyCode.LeftShift) ? 4.5f : 2.7f));
+        controller.SimpleMove(move.normalized * ((Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed) ? 4.5f : 2.7f));
     }
 
     private void HandleToolSelection()
     {
-        if (Input.GetKeyDown(KeyCode.Alpha1)) SelectTool(Tool.Emf);
-        if (Input.GetKeyDown(KeyCode.Alpha2)) SelectTool(Tool.Uv);
-        if (Input.GetKeyDown(KeyCode.Alpha3)) SelectTool(Tool.Flash);
-        if (Input.GetKeyDown(KeyCode.Alpha4)) SelectTool(Tool.Trap);
+        if (Keyboard.current != null && Keyboard.current.digit1Key.wasPressedThisFrame) SelectTool(Tool.Emf);
+        if (Keyboard.current != null && Keyboard.current.digit2Key.wasPressedThisFrame) SelectTool(Tool.Uv);
+        if (Keyboard.current != null && Keyboard.current.digit3Key.wasPressedThisFrame) SelectTool(Tool.Flash);
+        if (Keyboard.current != null && Keyboard.current.digit4Key.wasPressedThisFrame) SelectTool(Tool.Trap);
 
-        if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
             Cursor.lockState = CursorLockMode.Locked;
 
         if (currentTool == Tool.Flash && Input.GetMouseButtonDown(0))
@@ -176,7 +177,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         {
             if (Input.GetMouseButtonDown(0)) TryFlash();
         }
-        else if (Input.GetMouseButton(0))
+        else if (Mouse.current != null && Mouse.current.leftButton.isPressed)
         {
             aimProgress += Time.deltaTime;
             if (aimProgress >= 2f)
@@ -351,8 +352,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
         if (paused)
         {
-            GUI.Box(new Rect(Screen.width / 2f - 120, Screen.height / 2f - 40, 240, 80), "Пауза
-Нажми Esc, чтобы продолжить");
+            GUI.Box(new Rect(Screen.width / 2f - 120, Screen.height / 2f - 40, 240, 80), "Пауза\nНажми Esc, чтобы продолжить");
         }
     }
 
