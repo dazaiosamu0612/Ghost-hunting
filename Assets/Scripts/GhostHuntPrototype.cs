@@ -146,9 +146,9 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
             Cursor.lockState = CursorLockMode.Locked;
 
-        if (currentTool == Tool.Flash && Input.GetMouseButtonDown(0))
+        if (currentTool == Tool.Flash && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             TryFlash();
-        if (currentTool == Tool.Trap && Input.GetMouseButtonDown(0))
+        if (currentTool == Tool.Trap && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             TryTrap();
     }
 
@@ -185,7 +185,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         }
         else if (currentTool == Tool.Flash)
         {
-            if (Input.GetMouseButtonDown(0)) TryFlash();
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) TryFlash();
         }
         else if (Mouse.current != null && Mouse.current.leftButton.isPressed)
         {
