@@ -10,7 +10,7 @@ using UnityEngine.InputSystem;
 public sealed class GhostHuntPrototype : MonoBehaviour
 {
     private enum Tool { Emf, Uv, Flash, Trap }
-    private enum GhostKind { Knocker, Shadow, Poltergeist }
+    public enum GhostKind { Knocker, Shadow, Poltergeist }
 
     private sealed class Ghost
     {
@@ -23,6 +23,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     }
 
     private readonly List<Ghost> ghosts = new List<Ghost>();
+    private readonly List<Ghost> ghostPool = new List<Ghost>();
     private Camera playerCamera;
     private Tool currentTool;
     private int wave = 1;
@@ -42,63 +43,41 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private static readonly Color ShadowColor = new Color(0.72f, 0.55f, 1f);
     private static readonly Color PoltergeistColor = new Color(1f, 0.45f, 0.25f);
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void Bootstrap()
-    {
-        if (UnityEngine.XR.XRSettings.enabled) return;
-        if (FindObjectOfType<GhostHuntPrototype>() != null) return;
-        var root = new GameObject("Ghost Hunting Prototype");
-        root.AddComponent<GhostHuntPrototype>();
-    }
-
     private void Awake()
     {
-        SetupPlayer();
+        playerCamera = Camera.main;
+        controller = FindObjectOfType<CharacterController>();
+        if (playerCamera == null || controller == null)
+        {
+            Debug.LogError("Ghost Hunting: в сцене нужны Main Camera и CharacterController. Используй меню Ghost Hunting > Подготовить сцену.");
+            enabled = false;
+            return;
+        }
+
+        var actors = FindObjectsOfType<GhostPrototypeActor>(true);
+        System.Array.Sort(actors, (a, b) => a.index.CompareTo(b.index));
+        foreach (var actor in actors)
+        {
+            var ghost = new Ghost
+            {
+                Root = actor.gameObject,
+                Kind = actor.kind,
+                BasePosition = actor.transform.position,
+                Phase = Random.Range(0f, 6.28f)
+            };
+            ghost.Root.SetActive(false);
+            ghostPool.Add(ghost);
+        }
+
+        if (ghostPool.Count < 25)
+        {
+            Debug.LogError("Ghost Hunting: в сцене должен быть пул из 25 призраков. Выполни Ghost Hunting > Подготовить сцену.");
+            enabled = false;
+            return;
+        }
+
         StartWave();
         Cursor.lockState = CursorLockMode.Locked;
-    }
-
-    private void SetupPlayer()
-    {
-        playerCamera = Camera.main;
-        if (playerCamera == null)
-        {
-            var cameraObject = new GameObject("Main Camera");
-            cameraObject.tag = "MainCamera";
-            playerCamera = cameraObject.AddComponent<Camera>();
-            cameraObject.transform.position = new Vector3(0f, 1.65f, 0f);
-        }
-
-        controller = playerCamera.GetComponentInParent<CharacterController>();
-        if (controller == null)
-        {
-            var cameraWorldPosition = playerCamera.transform.position;
-            var rig = new GameObject("Desktop Player");
-            rig.transform.position = new Vector3(cameraWorldPosition.x, 0f, cameraWorldPosition.z);
-            playerCamera.transform.SetParent(rig.transform, true);
-            playerCamera.transform.localPosition = new Vector3(0f, 1.65f, 0f);
-            controller = rig.AddComponent<CharacterController>();
-            controller.height = 1.7f;
-            controller.radius = 0.25f;
-            controller.center = new Vector3(0f, 0.85f, 0f);
-        }
-
-        if (GameObject.Find("Prototype Floor") == null)
-        {
-            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            floor.name = "Prototype Floor";
-            floor.transform.position = new Vector3(controller.transform.position.x, -0.1f, controller.transform.position.z);
-            floor.transform.localScale = new Vector3(30f, 0.2f, 30f);
-        }
-
-        if (FindObjectOfType<Light>() == null)
-        {
-            var lightObject = new GameObject("Prototype Light");
-            lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-            var light = lightObject.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.intensity = 0.8f;
-        }
     }
 
     private void Update()
@@ -266,7 +245,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             return;
         }
 
-        Destroy(target.Root);
+        target.Root.SetActive(false);
         ghosts.Remove(target);
         captured++;
         totalCaptured++;
@@ -286,29 +265,30 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         captured = 0;
         waveTarget = 2 + wave;
         waveElapsed = 0f;
-        for (var i = 0; i < waveTarget; i++) SpawnGhost();
+        var previousWaveCount = wave - 1;
+        var firstGhost = (previousWaveCount * previousWaveCount + 5 * previousWaveCount) / 2;
+
+        for (var i = 0; i < waveTarget; i++)
+        {
+            var ghost = ghostPool[firstGhost + i];
+            ghost.BasePosition = ghost.Root.transform.position;
+            ghost.Phase = Random.Range(0f, 6.28f);
+            ghost.Weakened = false;
+            ghost.Root.SetActive(true);
+            ghosts.Add(ghost);
+        }
+
         status = "Волна " + wave + ": поймай " + waveTarget + " призраков.";
     }
 
-    private void SpawnGhost()
+    public static void BuildGhostVisual(GameObject root, GhostKind kind)
     {
-        var angle = Random.Range(0f, Mathf.PI * 2f);
-        var distance = Random.Range(3.2f, 6.5f);
-        var position = controller.transform.position +
-                       new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
-        position.y = Random.Range(1.05f, 1.45f);
-        var kind = (GhostKind)Random.Range(0, 3);
-
-        var root = new GameObject(GhostName(kind));
-        root.transform.position = position;
         var body = BuildGhostBody(kind);
         root.AddComponent<MeshFilter>().sharedMesh = body;
         root.AddComponent<MeshRenderer>().sharedMaterial = CreateGhostMaterial(ColorFor(kind), 0.72f);
         root.AddComponent<MeshCollider>().sharedMesh = body;
         AddGhostFace(root.transform, kind);
         if (kind == GhostKind.Poltergeist) AddPoltergeistFragments(root.transform, ColorFor(kind));
-
-        ghosts.Add(new Ghost { Root = root, Kind = kind, BasePosition = position, Phase = Random.Range(0f, 6.28f) });
     }
 
     private static Mesh BuildGhostBody(GhostKind kind)
@@ -395,7 +375,9 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             eye.transform.SetParent(root, false);
             eye.transform.localPosition = new Vector3(side * 0.105f, eyeY, 0.19f);
             eye.transform.localScale = new Vector3(0.07f, 0.10f, 0.045f);
-            Destroy(eye.GetComponent<Collider>());
+            var eyeCollider = eye.GetComponent<Collider>();
+            if (Application.isPlaying) Destroy(eyeCollider);
+            else eyeCollider.enabled = false;
             eye.GetComponent<Renderer>().sharedMaterial = CreateGhostMaterial(eyeColor, 1f);
         }
 
@@ -404,7 +386,9 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         mouth.transform.SetParent(root, false);
         mouth.transform.localPosition = new Vector3(0f, eyeY - 0.16f, 0.20f);
         mouth.transform.localScale = new Vector3(0.055f, 0.075f, 0.025f);
-        Destroy(mouth.GetComponent<Collider>());
+        var mouthCollider = mouth.GetComponent<Collider>();
+        if (Application.isPlaying) Destroy(mouthCollider);
+        else mouthCollider.enabled = false;
         mouth.GetComponent<Renderer>().sharedMaterial = CreateGhostMaterial(new Color(0.045f, 0.025f, 0.08f), 1f);
     }
 
@@ -419,7 +403,9 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             fragment.transform.localPosition = new Vector3(Mathf.Cos(angle) * 0.46f, 0.58f + i * 0.13f, Mathf.Sin(angle) * 0.38f);
             fragment.transform.localRotation = Quaternion.Euler(i * 23f, i * 41f, i * 31f);
             fragment.transform.localScale = new Vector3(0.13f, 0.16f, 0.12f);
-            Destroy(fragment.GetComponent<Collider>());
+            var fragmentCollider = fragment.GetComponent<Collider>();
+            if (Application.isPlaying) Destroy(fragmentCollider);
+            else fragmentCollider.enabled = false;
             fragment.GetComponent<Renderer>().sharedMaterial = CreateGhostMaterial(tint * 1.25f, 0.95f);
         }
     }
@@ -440,7 +426,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private void ResetRun()
     {
         CancelInvoke();
-        foreach (var ghost in ghosts) if (ghost.Root != null) Destroy(ghost.Root);
+        foreach (var ghost in ghostPool) ghost.Root.SetActive(false);
         ghosts.Clear();
         wave = 1;
         totalCaptured = 0;
