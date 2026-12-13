@@ -3,6 +3,7 @@ using Meta.XR.EnvironmentDepth;
 using Meta.XR.MRUtilityKit;
 using UnityEngine;
 using UnityEngine.Android;
+using UnityEngine.XR.OpenXR;
 
 [DefaultExecutionOrder(-50)]
 public sealed class QuestHuntRoom : MonoBehaviour
@@ -77,6 +78,19 @@ public sealed class QuestHuntRoom : MonoBehaviour
         rack.SetPositionAndRotation(center + rotation * new Vector3(0f, 0f, 0.32f), rotation);
     }
 
+    private static bool IsMetaSimulator => Application.isEditor &&
+        OpenXRRuntime.name?.IndexOf("Meta XR Simulator", System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+    private void Awake()
+    {
+        // The simulator can supply scene data. Use the first sample room when it has none.
+        if (!IsMetaSimulator) return;
+        var utility = FindFirstObjectByType<MRUK>();
+        if (utility == null) return;
+        utility.SceneSettings.DataSource = MRUK.SceneDataSource.DeviceWithPrefabFallback;
+        utility.SceneSettings.RoomIndex = 0;
+    }
+
     private void Start()
     {
         if (rack != null)
@@ -107,12 +121,13 @@ public sealed class QuestHuntRoom : MonoBehaviour
     public async void RequestRoom()
     {
         if (requesting) return;
-        if (MRUK.Instance == null || !Application.isMobilePlatform)
+        var utility = MRUK.Instance;
+        if (utility == null || (!Application.isMobilePlatform && !HeadTracked))
         {
-            RoomStatus = "Открой сцену на Quest 3, чтобы загрузить реальную комнату.";
+            RoomStatus = "Подключи Quest Link или запусти Meta XR Simulator.";
             return;
         }
-        if (!Permission.HasUserAuthorizedPermission(RoomPermission))
+        if (Application.isMobilePlatform && !Permission.HasUserAuthorizedPermission(RoomPermission))
         {
             var callbacks = new PermissionCallbacks();
             callbacks.PermissionGranted += _ => RequestRoom();
@@ -125,10 +140,17 @@ public sealed class QuestHuntRoom : MonoBehaviour
         RoomStatus = "Загружаю комнату Quest…";
         try
         {
-            await MRUK.Instance.LoadSceneFromDevice(requestSceneCaptureIfNoDataFound: true);
+            var result = await utility.LoadSceneFromDevice(requestSceneCaptureIfNoDataFound: Application.isMobilePlatform);
+            if (this == null) return;
+            var sampleRooms = utility.SceneSettings.RoomPrefabs;
+            if (IsMetaSimulator && result == MRUK.LoadDeviceResult.NoRoomsFound && sampleRooms is { Length: > 0 })
+                await utility.LoadSceneFromPrefab(sampleRooms[0]);
             if (this == null) return;
             FindRoom();
-            if (room == null) RoomStatus = "Комната не найдена. Заверши настройку пространства в Quest.";
+            if (room == null)
+                RoomStatus = Application.isMobilePlatform
+                    ? "Комната не найдена. Заверши настройку пространства в Quest."
+                    : "Комната не найдена. Для Link сохрани разметку в Quest и включи пространственные данные.";
         }
         catch (System.Exception exception)
         {
