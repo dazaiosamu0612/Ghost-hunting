@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Tool = GhostToolDisplay.ToolType;
 
 /// <summary>
 /// A dependency-free playable desktop prototype for the Ghost Hunting project.
@@ -9,7 +10,6 @@ using UnityEngine.InputSystem;
 /// </summary>
 public sealed class GhostHuntPrototype : MonoBehaviour
 {
-    private enum Tool { Emf, Uv, Flash, Trap }
     public enum GhostKind { Knocker, Shadow, Poltergeist }
 
     private sealed class Ghost
@@ -31,7 +31,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private Light uvBeam;
     private Transform handAnchor;
     private GhostToolDisplay heldTool;
-    private Tool CurrentTool => (Tool)heldTool.kind;
+    private Tool CurrentTool => heldTool.kind;
     private int wave = 1;
     private int captured;
     private int totalCaptured;
@@ -168,8 +168,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
         if (!mouse.leftButton.wasPressedThisFrame || TrySelectTool()) return;
         if (heldTool == null) return;
-        if (CurrentTool == Tool.Flash) status = "Вспышка помогает заметить призраков в прицеле.";
-        else if (CurrentTool == Tool.Trap) TryTrap();
+        if (CurrentTool == Tool.Trap) TryTrap();
     }
 
     private bool TrySelectTool()
@@ -233,8 +232,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             var close = Vector3.Distance(playerTransform.position, ghost.Root.transform.position) <= 2f;
             var usingEmf = heldTool != null && CurrentTool == Tool.Emf;
             var detecting = usingEmf && ghost.Actor.IsInBeam(ray, 12f);
-            var inLight = ghost == aimed && heldTool != null &&
-                (CurrentTool == Tool.Uv || CurrentTool == Tool.Flash);
+            var inLight = ghost == aimed && uvBeam != null && uvBeam.enabled;
             ghost.Revealed |= close || inLight;
             ghost.Actor.SetAppearance(ghost.Revealed || detecting, ghost.Weakened);
 
@@ -411,7 +409,6 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         {
             case Tool.Emf: return "EMF-сканер";
             case Tool.Uv: return "УФ-фонарь";
-            case Tool.Flash: return "вспышка";
             default: return "ловушка";
         }
     }

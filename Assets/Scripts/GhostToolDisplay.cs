@@ -2,13 +2,14 @@ using UnityEngine;
 
 public sealed class GhostToolDisplay : MonoBehaviour
 {
-    public enum ToolType { Emf, Uv, Flash, Trap }
+    public enum ToolType { Emf = 0, Uv = 1, Trap = 3 }
 
     public ToolType kind;
     public float phaseOffset;
     private Transform homeParent;
     private Vector3 homePosition;
     private Quaternion homeRotation;
+    private Vector3 emfVisualCenter;
     private Vector3 baseScale;
     private Collider[] colliders;
     private bool homePoseCaptured;
@@ -32,9 +33,8 @@ public sealed class GhostToolDisplay : MonoBehaviour
     private void Awake()
     {
         CacheHomePose();
-        if (kind == ToolType.Flash || kind == ToolType.Trap)
-            ApplyPlaceholderMaterials();
         if (kind != ToolType.Trap) return;
+        ApplyTrapMaterials();
 
         trapSound = GetComponent<AudioSource>();
         trapBeam = transform.Find("Capture Beam");
@@ -57,15 +57,21 @@ public sealed class GhostToolDisplay : MonoBehaviour
         homeRotation = transform.localRotation;
         baseScale = transform.localScale;
         colliders = GetComponentsInChildren<Collider>(true);
+        if (kind == ToolType.Emf)
+        {
+            foreach (var renderer in GetComponentsInChildren<MeshRenderer>())
+            {
+                if (!renderer.enabled) continue;
+                emfVisualCenter = transform.InverseTransformPoint(renderer.bounds.center);
+                break;
+            }
+        }
         homePoseCaptured = true;
     }
 
-    private void ApplyPlaceholderMaterials()
+    private void ApplyTrapMaterials()
     {
-        var glow = kind == ToolType.Emf ? new Color(0.18f, 1f, 0.48f)
-            : kind == ToolType.Uv ? new Color(0.58f, 0.3f, 1f)
-            : kind == ToolType.Flash ? new Color(1f, 0.62f, 0.16f)
-            : new Color(0.18f, 0.82f, 1f);
+        var glow = new Color(0.18f, 0.82f, 1f);
         foreach (var renderer in GetComponentsInChildren<Renderer>(true))
         {
             var part = renderer.gameObject.name;
@@ -76,7 +82,7 @@ public sealed class GhostToolDisplay : MonoBehaviour
             material.color = color;
             material.EnableKeyword("_EMISSION");
             material.SetColor("_EmissionColor", color * 0.35f);
-            if (kind == ToolType.Trap && (part.Contains("Body") || part.Contains("Base")))
+            if (part.Contains("Body") || part.Contains("Base"))
                 material.SetFloat("_Smoothness", 0.22f);
         }
     }
@@ -107,8 +113,12 @@ public sealed class GhostToolDisplay : MonoBehaviour
         isHeld = true;
         isDropped = false;
         transform.SetParent(handAnchor, false);
-        transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
         transform.localScale = baseScale;
+
+        // The imported EMF pivot is offset from the visible case.
+        var gripRotation = kind == ToolType.Emf ? Quaternion.Euler(12f, 0f, 0f) * homeRotation : Quaternion.identity;
+        var gripPosition = -(gripRotation * Vector3.Scale(emfVisualCenter, baseScale));
+        transform.SetLocalPositionAndRotation(gripPosition, gripRotation);
         SetCollidersEnabled(false);
     }
 
