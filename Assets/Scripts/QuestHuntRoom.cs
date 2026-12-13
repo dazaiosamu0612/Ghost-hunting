@@ -35,6 +35,8 @@ public sealed class QuestHuntRoom : MonoBehaviour
     public bool IsReady => room != null;
     public bool Contains(Vector3 point) => room != null && room.IsPositionInRoom(point, false);
     public Ray Aim => new Ray(controllerAim.position, controllerAim.forward);
+    public bool HeadTracked => OVRPlugin.GetNodePositionTracked(OVRPlugin.Node.EyeCenter) &&
+        OVRPlugin.GetNodeOrientationTracked(OVRPlugin.Node.EyeCenter);
     public bool ControllerTracked => OVRInput.GetControllerPositionTracked(Right) && OVRInput.GetControllerOrientationTracked(Right);
     public bool UsePressed => ControllerTracked && OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, Right);
     public bool UseHeld => ControllerTracked && OVRInput.Get(OVRInput.Button.PrimaryIndexTrigger, Right);
@@ -46,11 +48,43 @@ public sealed class QuestHuntRoom : MonoBehaviour
 
     public void SetToolsVisible(bool visible)
     {
-        if (rack != null) rack.gameObject.SetActive(visible);
+        if (rack == null || rack.gameObject.activeSelf == visible) return;
+        if (visible) PositionBelt(true);
+        rack.gameObject.SetActive(visible);
+    }
+
+    private void LateUpdate()
+    {
+        if (rack != null && rack.gameObject.activeSelf) PositionBelt(false);
+    }
+
+    private void PositionBelt(bool snap)
+    {
+        var head = headset.transform;
+        var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+        var rotation = rack.rotation;
+        if (forward.sqrMagnitude > 0.04f)
+        {
+            var turn = Quaternion.LookRotation(forward);
+            // Small head turns should leave the holsters in place.
+            if (snap) rotation = turn;
+            else rotation = Quaternion.RotateTowards(rotation, turn,
+                Mathf.Min(210f * Time.deltaTime, Mathf.Max(0f, Quaternion.Angle(rotation, turn) - 25f)));
+        }
+
+        var height = floorY + (head.position.y - floorY) * 0.64f;
+        var center = new Vector3(head.position.x, height, head.position.z);
+        rack.SetPositionAndRotation(center + rotation * new Vector3(0f, 0f, 0.32f), rotation);
     }
 
     private void Start()
     {
+        if (rack != null)
+            foreach (var tool in rack.GetComponentsInChildren<GhostToolDisplay>(true))
+                tool.UseBeltSlot();
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if (depth != null && EnvironmentDepthManager.IsSupported) depth.enabled = true;
+#endif
         SetToolsVisible(false);
         Shader.SetGlobalFloat("_GhostHuntMrFade", 1f);
         if (MRUK.Instance != null) MRUK.Instance.RegisterSceneLoadedCallback(FindRoom);
@@ -125,14 +159,6 @@ public sealed class QuestHuntRoom : MonoBehaviour
         var furnitureLabels = MRUKAnchor.SceneLabels.TABLE | MRUKAnchor.SceneLabels.COUCH | MRUKAnchor.SceneLabels.STORAGE;
         foreach (var anchor in room.Anchors)
             if ((anchor.Label & furnitureLabels) != 0 && anchor.VolumeBounds.HasValue) furniture.Add(anchor);
-
-        var forward = Vector3.ProjectOnPlane(headset.transform.forward, Vector3.up);
-        if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
-        forward.Normalize();
-        var direction = Quaternion.Euler(0f, 27f, 0f) * forward;
-        var rackPoint = origin + Vector3.up * 1.15f;
-        var reach = Mathf.Min(1.05f, Mathf.Max(0.25f, DistanceToSurface(new Ray(rackPoint, direction), 1.35f) - 0.27f));
-        rack.SetPositionAndRotation(origin + direction * reach, Quaternion.LookRotation(direction));
 
     }
 

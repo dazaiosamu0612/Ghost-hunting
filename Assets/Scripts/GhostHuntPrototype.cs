@@ -250,6 +250,23 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private bool TrySelectTool()
     {
         var ray = AimRay;
+        if (quest != null)
+        {
+            GhostToolDisplay nearby = null;
+            var nearestDistance = 0.08f * 0.08f;
+            foreach (var tool in toolDisplays)
+            {
+                var distance = tool.BeltDistanceSquared(ray.origin);
+                if (distance >= nearestDistance) continue;
+                nearby = tool;
+                nearestDistance = distance;
+            }
+            if (nearby != null)
+            {
+                SelectTool(nearby);
+                return true;
+            }
+        }
         var reach = quest != null ? quest.DistanceToSurface(ray, 3f) : 3f;
         if (!Physics.Raycast(ray, out var hit, reach)) return false;
         var display = hit.collider.GetComponentInParent<GhostToolDisplay>();

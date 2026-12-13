@@ -16,6 +16,7 @@ public sealed class GhostToolDisplay : MonoBehaviour
     private bool isHeld;
     private bool isDropped;
     private Vector3 droppedPosition;
+    private bool holstered;
 
     private AudioSource trapSound;
     private Transform trapBeam;
@@ -95,7 +96,7 @@ public sealed class GhostToolDisplay : MonoBehaviour
             return;
         }
 
-        if (isHeld) return;
+        if (isHeld || (holstered && !isDropped)) return;
 
         var restPosition = isDropped ? droppedPosition : homePosition;
         var restRotation = isDropped ? Quaternion.identity : homeRotation;
@@ -120,6 +121,18 @@ public sealed class GhostToolDisplay : MonoBehaviour
         var gripPosition = -(gripRotation * Vector3.Scale(emfVisualCenter, baseScale));
         transform.SetLocalPositionAndRotation(gripPosition, gripRotation);
         SetCollidersEnabled(false);
+    }
+
+    public void UseBeltSlot() => holstered = true;
+
+    public float BeltDistanceSquared(Vector3 handPosition)
+    {
+        if (!holstered || isHeld || isDropped || !isActiveAndEnabled) return float.PositiveInfinity;
+        var distance = float.PositiveInfinity;
+        foreach (var toolCollider in colliders)
+            if (toolCollider.enabled && toolCollider.gameObject.activeInHierarchy)
+                distance = Mathf.Min(distance, (toolCollider.ClosestPoint(handPosition) - handPosition).sqrMagnitude);
+        return distance;
     }
 
     public void ReturnToRow()

@@ -5711,7 +5711,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1868648590}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 71a155ece80369d4e99bdaf5e59169b5, type: 3}
   m_Name: 
@@ -12610,7 +12610,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1200000007}
   m_Layer: 0
-  m_Name: Floating Tools
+  m_Name: Tool Belt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -12784,7 +12784,7 @@ Transform:
   m_GameObject: {fileID: 1200000022}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.15, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -12819,7 +12819,7 @@ Transform:
   m_GameObject: {fileID: 1200000036}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.27, y: 1.15, z: 0}
+  m_LocalPosition: {x: 0.29, y: 0, z: -0.07}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -25846,15 +25846,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9706b881c444809409934cfde24e4983, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.27
+      value: -0.29
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9706b881c444809409934cfde24e4983, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.1439999
+      value: -0.006
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9706b881c444809409934cfde24e4983, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.065999985
+      value: -0.07
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9706b881c444809409934cfde24e4983, type: 3}
       propertyPath: m_LocalRotation.w
