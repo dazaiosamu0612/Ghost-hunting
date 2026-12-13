@@ -105,12 +105,12 @@ public sealed class QuestHuntRoom : MonoBehaviour
     {
         if (room != null || MRUK.Instance == null) return;
         var candidate = MRUK.Instance.GetCurrentRoom();
-        if (candidate == null || candidate.FloorAnchor == null) return;
+        if (candidate == null || candidate.FloorAnchors.Count == 0) return;
         var outline = candidate.GetRoomOutline();
         if (outline.Count < 3) return;
 
         room = candidate;
-        floorY = candidate.FloorAnchor.transform.position.y;
+        floorY = candidate.FloorAnchors[0].transform.position.y;
         foreach (var corner in outline) roomCenter += corner;
         roomCenter /= outline.Count;
         if (!room.IsPositionInRoom(roomCenter, false)) roomCenter = PlayerPosition;
