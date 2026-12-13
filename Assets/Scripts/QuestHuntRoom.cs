@@ -3,7 +3,6 @@ using Meta.XR.EnvironmentDepth;
 using Meta.XR.MRUtilityKit;
 using UnityEngine;
 using UnityEngine.Android;
-using UnityEngine.UI;
 
 [DefaultExecutionOrder(-50)]
 public sealed class QuestHuntRoom : MonoBehaviour
@@ -13,8 +12,6 @@ public sealed class QuestHuntRoom : MonoBehaviour
     [SerializeField] private Transform handAnchor;
     [SerializeField] private Transform rack;
     [SerializeField] private LineRenderer pointer;
-    [SerializeField] private Text statusDisplay;
-    [SerializeField] private Text emfDisplay;
     [SerializeField] private EnvironmentDepthManager depth;
     [SerializeField] private Material shadowCloth;
     [SerializeField] private Material shadowSkin;
@@ -42,15 +39,20 @@ public sealed class QuestHuntRoom : MonoBehaviour
     public bool UsePressed => ControllerTracked && OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, Right);
     public bool UseHeld => ControllerTracked && OVRInput.Get(OVRInput.Button.PrimaryIndexTrigger, Right);
     public bool DropPressed => ControllerTracked && OVRInput.GetDown(OVRInput.Button.PrimaryHandTrigger, Right);
-    public bool RestartPressed => OVRInput.GetDown(OVRInput.Button.One, Right);
     public Vector3 PlayerPosition => new Vector3(headset.transform.position.x, floorY, headset.transform.position.z);
     public float FloorY => floorY;
+    public bool DepthAvailable => depth != null && depth.IsDepthAvailable;
+    public string RoomStatus { get; private set; } = "Разреши доступ к пространству и загрузи комнату Quest.";
+
+    public void SetToolsVisible(bool visible)
+    {
+        if (rack != null) rack.gameObject.SetActive(visible);
+    }
 
     private void Start()
     {
-        if (rack != null) rack.gameObject.SetActive(false);
+        SetToolsVisible(false);
         Shader.SetGlobalFloat("_GhostHuntMrFade", 1f);
-        SetHud("Разреши доступ к пространству. Если комнаты нет, нажми B для настройки.");
         if (MRUK.Instance != null) MRUK.Instance.RegisterSceneLoadedCallback(FindRoom);
     }
 
@@ -68,32 +70,37 @@ public sealed class QuestHuntRoom : MonoBehaviour
             RequestRoom();
     }
 
-    private async void RequestRoom()
+    public async void RequestRoom()
     {
-        if (MRUK.Instance == null || !Application.isMobilePlatform) return;
+        if (requesting) return;
+        if (MRUK.Instance == null || !Application.isMobilePlatform)
+        {
+            RoomStatus = "Открой сцену на Quest 3, чтобы загрузить реальную комнату.";
+            return;
+        }
         if (!Permission.HasUserAuthorizedPermission(RoomPermission))
         {
             var callbacks = new PermissionCallbacks();
             callbacks.PermissionGranted += _ => RequestRoom();
-            callbacks.PermissionDenied += _ => SetHud("Включи доступ к пространству в настройках Quest, затем нажми B.");
+            callbacks.PermissionDenied += _ => RoomStatus = "Включи доступ к пространству в настройках Quest и попробуй снова.";
             Permission.RequestUserPermission(RoomPermission, callbacks);
             return;
         }
 
         requesting = true;
-        SetHud("Загружаю комнату Quest…");
+        RoomStatus = "Загружаю комнату Quest…";
         try
         {
             await MRUK.Instance.LoadSceneFromDevice(requestSceneCaptureIfNoDataFound: true);
             if (this == null) return;
             FindRoom();
-            if (room == null) SetHud("Комната не найдена. Нажми B и заверши настройку пространства.");
+            if (room == null) RoomStatus = "Комната не найдена. Заверши настройку пространства в Quest.";
         }
         catch (System.Exception exception)
         {
             if (this == null) return;
             Debug.LogWarning("Ghost Hunting: " + exception.Message, this);
-            SetHud("Не удалось загрузить комнату. Проверь настройку пространства и нажми B.");
+            RoomStatus = "Не удалось загрузить комнату. Проверь настройку пространства и попробуй снова.";
         }
         finally
         {
@@ -126,7 +133,7 @@ public sealed class QuestHuntRoom : MonoBehaviour
         var rackPoint = origin + Vector3.up * 1.15f;
         var reach = Mathf.Min(1.05f, Mathf.Max(0.25f, DistanceToSurface(new Ray(rackPoint, direction), 1.35f) - 0.27f));
         rack.SetPositionAndRotation(origin + direction * reach, Quaternion.LookRotation(direction));
-        rack.gameObject.SetActive(true);
+
     }
 
     public Pose LocateGhost(GhostPrototypeActor actor)
@@ -199,18 +206,15 @@ public sealed class QuestHuntRoom : MonoBehaviour
         actor.UseQuestMaterials(shadowCloth, shadowSkin, anomalyMaterial);
     }
 
-    public void SetHud(string message, string reading = "")
+    public void UpdateMenuPointer(float distance)
     {
-        if (statusDisplay != null)
-        {
-            var text = depth != null && IsReady && !depth.IsDepthAvailable
-                ? message + "\nГлубина недоступна: окклюзия выключена." : message;
-            if (statusDisplay.text != text) statusDisplay.text = text;
-        }
-        if (emfDisplay != null)
-        {
-            if (emfDisplay.text != reading) emfDisplay.text = reading;
-            emfDisplay.enabled = !string.IsNullOrEmpty(reading);
-        }
+        if (pointer == null) return;
+        pointer.enabled = ControllerTracked;
+        if (!pointer.enabled) return;
+        var ray = Aim;
+        pointer.startColor = new Color(0.35f, 0.92f, 1f, 0.76f);
+        pointer.endColor = pointer.startColor;
+        pointer.SetPosition(0, ray.GetPoint(0.04f));
+        pointer.SetPosition(1, ray.GetPoint(distance));
     }
 }
