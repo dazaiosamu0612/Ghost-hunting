@@ -40,8 +40,11 @@ public sealed class QuestHuntRoom : MonoBehaviour
     public bool HeadTracked => OVRPlugin.GetNodePositionTracked(OVRPlugin.Node.EyeCenter) &&
         OVRPlugin.GetNodeOrientationTracked(OVRPlugin.Node.EyeCenter);
     public bool ControllerTracked => OVRInput.GetControllerPositionTracked(Right) && OVRInput.GetControllerOrientationTracked(Right);
-    public bool UsePressed => ControllerTracked && OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, Right);
-    public bool UseHeld => ControllerTracked && OVRInput.Get(OVRInput.Button.PrimaryIndexTrigger, Right);
+    public bool TriggerPressed => ControllerTracked && OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, Right);
+    public bool TriggerHeld => ControllerTracked && OVRInput.Get(OVRInput.Button.PrimaryIndexTrigger, Right);
+    public bool UsePressed => ControllerTracked && OVRInput.GetDown(OVRInput.RawButton.B, Right);
+    public bool UseHeld => ControllerTracked && OVRInput.Get(OVRInput.RawButton.B, Right);
+    public bool PausePressed => OVRInput.GetDown(OVRInput.RawButton.A, Right);
     public bool DropPressed => ControllerTracked && OVRInput.GetDown(OVRInput.Button.PrimaryHandTrigger, Right);
     public Vector3 PlayerPosition => new Vector3(headset.transform.position.x, floorY, headset.transform.position.z);
     public float FloorY => floorY;
@@ -115,8 +118,6 @@ public sealed class QuestHuntRoom : MonoBehaviour
     {
         if (room != null) return;
         if (MRUK.Instance != null && MRUK.Instance.IsInitialized) FindRoom();
-        if (room == null && !requesting && OVRInput.GetDown(OVRInput.Button.Two, Right))
-            RequestRoom();
     }
 
     public async void RequestRoom()
@@ -303,6 +304,11 @@ public sealed class QuestHuntRoom : MonoBehaviour
         pointer.startColor = new Color(0.35f, 0.92f, 1f, 0.76f);
         pointer.endColor = pointer.startColor;
         pointer.SetPosition(0, ray.GetPoint(0.04f));
-        pointer.SetPosition(1, ray.GetPoint(distance));
+        pointer.SetPosition(1, ray.GetPoint(Mathf.Max(0.04f, distance - 0.008f)));
+    }
+
+    public void HidePointer()
+    {
+        if (pointer != null) pointer.enabled = false;
     }
 }

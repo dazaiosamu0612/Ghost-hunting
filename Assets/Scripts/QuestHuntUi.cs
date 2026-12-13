@@ -87,8 +87,8 @@ public sealed class QuestHuntUi : MonoBehaviour
         if (IsHunting) return;
         var tracked = room.ControllerTracked;
         var ray = room.Aim;
-        var pressed = room.UsePressed;
-        var held = room.UseHeld;
+        var pressed = room.TriggerPressed;
+        var held = room.TriggerHeld;
 #if UNITY_EDITOR
         if (!tracked && Mouse.current != null)
         {
@@ -97,7 +97,7 @@ public sealed class QuestHuntUi : MonoBehaviour
             held = Mouse.current.leftButton.isPressed;
         }
 #endif
-        if (Intersect(ray, menuCanvas, out _, out var distance))
+        if (Intersect(ray, menuCanvas, out var menuPoint, out var distance) && menuCanvas.rect.Contains(menuPoint))
             room.UpdateMenuPointer(distance);
         else
             room.UpdateMenuPointer(2f);

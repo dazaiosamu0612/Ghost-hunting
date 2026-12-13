@@ -65,6 +65,9 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private float nextPropThrow;
     private bool finished;
     private bool paused;
+    private bool questClockPaused;
+    private float timeScaleBeforePause;
+    private bool audioPausedBeforePause;
     private string status = "Выбери прибор из ряда рядом с игроком.";
     private Vector2 look;
     private Transform playerTransform;
@@ -182,12 +185,20 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     {
         if (!quest.IsReady || questUi == null || !questUi.IsHunting || finished) return;
         if (Time.frameCount == questStartFrame) return;
+        if (quest.PausePressed)
+        {
+            SetQuestPaused(!paused);
+            return;
+        }
+        if (paused) return;
 
         huntTime += Time.deltaTime;
         if (quest.DropPressed && heldTool != null)
             DropHeldTool();
-        else if (quest.UsePressed)
-            UseToolOrPickUp();
+        else if (quest.UsePressed && heldTool != null && CurrentTool == Tool.Trap)
+            TryTrap();
+        else if (quest.TriggerPressed && !quest.UseHeld)
+            TrySelectTool();
         UpdateGhosts();
         UpdateTrap();
         if (finished) return;
@@ -197,9 +208,44 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private void UpdateQuestHud()
     {
-        var reading = heldTool != null && CurrentTool == Tool.Emf && emfTarget != null &&
+        var reading = paused ? "Пауза · A — продолжить" :
+            heldTool != null && CurrentTool == Tool.Emf && emfTarget != null &&
             emfTarget.Root.activeInHierarchy ? EmfReading() : lastDiscovery;
         questUi?.UpdateHud(wave, found, captured, waveTarget, huntTime, reading, aimProgress / 2f, quest.DepthAvailable);
+    }
+
+    private void SetQuestPaused(bool value)
+    {
+        if (paused == value) return;
+        paused = value;
+        if (paused)
+        {
+            timeScaleBeforePause = Time.timeScale;
+            audioPausedBeforePause = AudioListener.pause;
+            Time.timeScale = 0f;
+            AudioListener.pause = true;
+            questClockPaused = true;
+            quest.HidePointer();
+        }
+        else
+        {
+            RestoreQuestClock();
+            previousView = playerCamera.transform.rotation;
+        }
+        UpdateQuestHud();
+    }
+
+    private void OnDisable()
+    {
+        if (questClockPaused) RestoreQuestClock();
+    }
+
+    private void RestoreQuestClock()
+    {
+        Time.timeScale = timeScaleBeforePause;
+        AudioListener.pause = audioPausedBeforePause;
+        questClockPaused = false;
+        paused = false;
     }
 
     private void HandleMovement()
@@ -313,7 +359,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         previousView = playerCamera.transform.rotation;
         if (turnSpeed > 240f) shadowPauseUntil = Time.time + 0.45f;
 
-        var usingEmf = heldTool != null && CurrentTool == Tool.Emf;
+        var usingEmf = heldTool != null && CurrentTool == Tool.Emf && (quest == null || quest.UseHeld);
         emfTarget = usingEmf && canAim ? FindEmfTarget(ray) : null;
 
         foreach (var ghost in ghosts)
@@ -587,6 +633,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private void ResetRun()
     {
+        if (quest != null && paused) SetQuestPaused(false);
         CancelInvoke();
         foreach (var display in toolDisplays)
             display.ReturnToRow();
