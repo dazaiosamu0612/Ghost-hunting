@@ -295,7 +295,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         {
             GhostKind.Knocker => new Vector3(Mathf.Sin(stepped * 1.75f) * 0.21f,
                 Mathf.Cos(stepped * 2.2f) * 0.12f, -strike * 0.18f),
-            GhostKind.Shadow => new Vector3(Mathf.Sin(phase * 0.65f) * 0.8f, 0f,
+            GhostKind.Shadow => new Vector3(Mathf.Sin(phase * 0.65f) * 0.8f, Mathf.Sin(phase * 1.7f) * 0.065f,
                 Mathf.Cos(phase * 0.5f) * 0.26f),
             _ => new Vector3(Mathf.Cos(phase) * 0.43f + Mathf.Sin(jitter * 19f) * 0.09f,
                 Mathf.Sin(jitter * 17f) * 0.11f, Mathf.Sin(phase) * 0.43f)

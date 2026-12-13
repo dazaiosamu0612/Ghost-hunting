@@ -4,8 +4,8 @@ using Kind = GhostHuntPrototype.GhostKind;
 public sealed class GhostVisualRig : MonoBehaviour
 {
     [SerializeField] private Transform model;
-    [SerializeField] private Transform upper;
-    [SerializeField] private Transform floorShape;
+    [SerializeField] private Transform shadowLeftLeg;
+    [SerializeField] private Transform shadowRightLeg;
     [SerializeField] private Transform leftArm;
     [SerializeField] private Transform rightArm;
     [SerializeField] private GameObject eyes;
@@ -17,7 +17,6 @@ public sealed class GhostVisualRig : MonoBehaviour
     private static readonly int Strength = Shader.PropertyToID("_Strength");
     private Renderer[] surfaces;
     private MaterialPropertyBlock properties;
-    private float shadowHeight = 0.18f;
 
     private void Awake()
     {
@@ -45,12 +44,12 @@ public sealed class GhostVisualRig : MonoBehaviour
         }
         else if (kind == Kind.Shadow)
         {
-            var near = 1f - Mathf.InverseLerp(1.7f, 4.1f, distance);
-            var height = weakened ? Mathf.Lerp(shadowHeight, 0.98f, strength) : Mathf.Lerp(0.18f, 1f, near);
-            if (!weakened) shadowHeight = height;
-            upper.localScale = new Vector3(1f + 0.13f * Mathf.Sin(phase * 3f) * (1f - strength), height, 1f);
-            floorShape.localScale = new Vector3(1f + 0.25f * Mathf.Sin(phase * 2.8f) * (1f - strength),
-                1f, 1f + 0.3f * Mathf.Cos(phase * 3.2f) * (1f - strength));
+            var amplitude = Mathf.Lerp(8f, 13f, 1f - Mathf.InverseLerp(2f, 5f, distance)) * (1f - strength);
+            if (shadowLeftLeg != null && shadowRightLeg != null)
+            {
+                shadowLeftLeg.localRotation = Quaternion.Euler(Mathf.Sin(phase * 2.45f) * amplitude, 0f, Mathf.Sin(phase * 1.8f) * 3f);
+                shadowRightLeg.localRotation = Quaternion.Euler(Mathf.Sin(phase * 2.45f + 1.9f) * amplitude, 0f, Mathf.Cos(phase * 1.8f) * 3f);
+            }
             Toggle(eyes, !weakened);
             Toggle(face, weakened && strength > 0.62f);
         }

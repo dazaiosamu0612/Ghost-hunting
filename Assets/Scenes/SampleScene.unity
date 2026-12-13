@@ -2454,8 +2454,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.1, y: 1.78, z: 0.58}
-  m_Center: {x: 0, y: -0.26, z: 0}
+  m_Size: {x: 0.64, y: 1.66, z: 0.68}
+  m_Center: {x: 0, y: -0.005, z: 0}
 --- !u!114 &1200100055
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3175,8 +3175,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.1, y: 1.78, z: 0.58}
-  m_Center: {x: 0, y: -0.26, z: 0}
+  m_Size: {x: 0.64, y: 1.66, z: 0.68}
+  m_Center: {x: 0, y: -0.005, z: 0}
 --- !u!114 &1200100199
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3489,8 +3489,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.1, y: 1.78, z: 0.58}
-  m_Center: {x: 0, y: -0.26, z: 0}
+  m_Size: {x: 0.64, y: 1.66, z: 0.68}
+  m_Center: {x: 0, y: -0.005, z: 0}
 --- !u!114 &1200100235
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3567,8 +3567,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.1, y: 1.78, z: 0.58}
-  m_Center: {x: 0, y: -0.26, z: 0}
+  m_Size: {x: 0.64, y: 1.66, z: 0.68}
+  m_Center: {x: 0, y: -0.005, z: 0}
 --- !u!114 &1200100271
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18314,8 +18314,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.1, y: 1.78, z: 0.58}
-  m_Center: {x: 0, y: -0.26, z: 0}
+  m_Size: {x: 0.64, y: 1.66, z: 0.68}
+  m_Center: {x: 0, y: -0.005, z: 0}
 --- !u!1001 &1316293873
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -19089,8 +19089,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.1, y: 1.78, z: 0.58}
-  m_Center: {x: 0, y: -0.26, z: 0}
+  m_Size: {x: 0.64, y: 1.66, z: 0.68}
+  m_Center: {x: 0, y: -0.005, z: 0}
 --- !u!82 &1525051884
 AudioSource:
   m_ObjectHideFlags: 0
@@ -20064,8 +20064,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.1, y: 1.78, z: 0.58}
-  m_Center: {x: 0, y: -0.26, z: 0}
+  m_Size: {x: 0.64, y: 1.66, z: 0.68}
+  m_Center: {x: 0, y: -0.005, z: 0}
 --- !u!82 &1872550152
 AudioSource:
   m_ObjectHideFlags: 0
@@ -20383,8 +20383,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.1, y: 1.78, z: 0.58}
-  m_Center: {x: 0, y: -0.26, z: 0}
+  m_Size: {x: 0.64, y: 1.66, z: 0.68}
+  m_Center: {x: 0, y: -0.005, z: 0}
 --- !u!1001 &2098036657
 PrefabInstance:
   m_ObjectHideFlags: 0
