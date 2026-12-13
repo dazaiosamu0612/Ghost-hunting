@@ -39,6 +39,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private int waveTarget;
     private float aimProgress;
     private Ghost scanningGhost;
+    private Ghost emfTarget;
     private GhostToolDisplay placedTrap;
     private const float CaptureRadius = 1.65f;
     private bool finished;
@@ -215,6 +216,9 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         if (Physics.Raycast(ray, out var hit, 12f))
             aimed = FindGhost(hit.transform);
 
+        var usingEmf = heldTool != null && CurrentTool == Tool.Emf;
+        emfTarget = usingEmf ? FindEmfTarget(ray) : null;
+
         foreach (var ghost in ghosts)
         {
             if (!ghost.Weakened)
@@ -232,10 +236,12 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             }
 
             var close = Vector3.Distance(playerTransform.position, ghost.Root.transform.position) <= 2f;
-            var usingEmf = heldTool != null && CurrentTool == Tool.Emf;
-            var detecting = usingEmf && ghost.Actor.IsInBeam(ray, 12f);
+            var detecting = ghost == emfTarget;
             var inLight = ghost == aimed && uvBeam != null && uvBeam.enabled;
-            ghost.Revealed |= ghost.Kind != GhostKind.Shadow && (close || inLight);
+            if (ghost.Kind == GhostKind.Poltergeist)
+                ghost.Revealed |= detecting || inLight || (close && CanSee(ghost));
+            else if (ghost.Kind != GhostKind.Shadow)
+                ghost.Revealed |= close || inLight;
             var visible = ghost.Revealed || detecting;
             ghost.Actor.SetAppearance(visible, ghost.Weakened);
             ghost.Cue?.Tick(visible, ghost.Weakened);
@@ -259,6 +265,30 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         {
             status = "Это " + GhostName(aimed.Kind) + ". Нужен прибор: " + RequiredTool(aimed.Kind) + ".";
         }
+    }
+
+    private Ghost FindEmfTarget(Ray ray)
+    {
+        Ghost closest = null;
+        var reach = 12f;
+        foreach (var ghost in ghosts)
+        {
+            if (!ghost.Actor.TryScan(ray, reach, out var hit)) continue;
+            closest = ghost;
+            reach = hit.distance;
+        }
+        return closest;
+    }
+
+    private bool CanSee(Ghost ghost)
+    {
+        var position = ghost.Root.transform.position;
+        var point = playerCamera.WorldToViewportPoint(position);
+        if (point.z <= 0f || point.x < 0f || point.x > 1f || point.y < 0f || point.y > 1f)
+            return false;
+
+        return !Physics.Linecast(playerCamera.transform.position, position, out var hit) ||
+            FindGhost(hit.transform) == ghost;
     }
 
     private void Weaken(Ghost ghost)
@@ -367,6 +397,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         heldTool = null;
         placedTrap = null;
         scanningGhost = null;
+        emfTarget = null;
         aimProgress = 0f;
         foreach (var ghost in ghostPool) ghost.Root.SetActive(false);
         ghosts.Clear();
@@ -389,6 +420,17 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         GUI.Label(new Rect(32, 82, 320, 42), status);
         GUI.Label(new Rect(32, 122, 700, 24), "WASD — движение · мышь — обзор · ЛКМ — взять прибор или поставить ловушку · удерживать ЛКМ — УФ · ПКМ — отпустить");
         GUI.color = old;
+
+        if (heldTool != null && CurrentTool == Tool.Emf && !paused && !finished)
+        {
+            var reading = "Наведи EMF на аномалию";
+            if (emfTarget != null && emfTarget.Root.activeInHierarchy)
+            {
+                var detected = emfTarget.Kind == GhostKind.Shadow ? "Обнаружена " : "Обнаружен ";
+                reading = detected + GhostName(emfTarget.Kind);
+            }
+            GUI.Box(new Rect(Screen.width - 270f, Screen.height - 68f, 250f, 48f), "EMF\n" + reading);
+        }
 
         var centerX = Screen.width * 0.5f;
         var centerY = Screen.height * 0.5f;

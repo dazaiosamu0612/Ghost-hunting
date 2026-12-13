@@ -67,7 +67,7 @@ public sealed class GhostBehaviorCue : MonoBehaviour
             UpdateSilhouette(revealed);
 
         if (throwOrigin != null)
-            UpdateThrownObjects();
+            UpdateThrownObjects(!revealed);
     }
 
     private void UpdateSilhouette(bool revealed)
@@ -91,11 +91,11 @@ public sealed class GhostBehaviorCue : MonoBehaviour
             shadowSilhouette.SetActive(flickering);
     }
 
-    private void UpdateThrownObjects()
+    private void UpdateThrownObjects(bool allowNewThrow)
     {
         if (flyingProp == null)
         {
-            if (Time.time < nextThrow || props.Length == 0) return;
+            if (!allowNewThrow || Time.time < nextThrow || props.Length == 0) return;
             flyingProp = props[throwCount % props.Length];
             var direction = Quaternion.Euler(0f, (throwCount % 8) * 125f, 0f) * throwOrigin.forward;
             release = transform.position - Vector3.up * 0.22f + direction * 0.15f;

@@ -51,9 +51,10 @@ public sealed class GhostPrototypeActor : MonoBehaviour
         }
     }
 
-    public bool IsInBeam(Ray ray, float reach)
+    public bool TryScan(Ray ray, float reach, out RaycastHit hit)
     {
-        return targetCollider != null && targetCollider.Raycast(ray, out _, reach);
+        hit = default;
+        return targetCollider != null && targetCollider.Raycast(ray, out hit, reach);
     }
 
     public void SetAppearance(bool revealed, bool weakened)
