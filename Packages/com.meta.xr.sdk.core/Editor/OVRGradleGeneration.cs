@@ -406,6 +406,33 @@ public class OVRGradleGeneration
 
         // Unity doesn't delete the entire gradle project anymore so we need to check manually if there's a manifest override in Assets/Plugins/Android
         OVRManifestPreprocessor.PatchAndroidManifest(file, enableSecurity: patchedSecurityConfig, skipExistingAttributes: CustomManifestExists());
+
+        // The default label and icon are resources of the launcher, not of unityLibrary.
+        // Leaving these references here makes standalone resource verification of unityLibrary fail.
+        var launcherManifestPath = Path.Combine(path, "..", "launcher", "src", "main", "AndroidManifest.xml");
+        if (!File.Exists(launcherManifestPath)) return;
+
+        const string androidNamespace = "http://schemas.android.com/apk/res/android";
+        var launcherManifest = new XmlDocument();
+        launcherManifest.Load(launcherManifestPath);
+        var libraryManifest = new XmlDocument { PreserveWhitespace = true };
+        libraryManifest.Load(file);
+        var launcherApplication = launcherManifest.SelectSingleNode("/manifest/application") as XmlElement;
+        var libraryApplication = libraryManifest.SelectSingleNode("/manifest/application") as XmlElement;
+        if (launcherApplication == null || libraryApplication == null) return;
+
+        bool removed = false;
+        foreach (var attribute in new[] { "icon", "label" })
+        {
+            var launcherValue = launcherApplication.GetAttribute(attribute, androidNamespace);
+            if (string.IsNullOrEmpty(launcherValue) || libraryApplication.GetAttribute(attribute, androidNamespace) != launcherValue)
+                continue;
+
+            libraryApplication.RemoveAttribute(attribute, androidNamespace);
+            removed = true;
+        }
+
+        if (removed) libraryManifest.Save(file);
     }
 
     private static string GetOculusProjectNetworkSecConfigPath()
