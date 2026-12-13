@@ -5,16 +5,29 @@ public sealed class GhostPrototypeActor : MonoBehaviour
     public GhostHuntPrototype.GhostKind kind;
     public int index;
 
+    private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+    private Renderer[] ghostRenderers;
+    private Renderer anomaly;
+    private Collider targetCollider;
+    private Color bodyColor;
+    private MaterialPropertyBlock glow;
+
     private void Awake()
     {
-        var bodyColor = kind == GhostHuntPrototype.GhostKind.Knocker
+        bodyColor = kind == GhostHuntPrototype.GhostKind.Knocker
             ? new Color(0.25f, 0.85f, 1f, 0.72f)
             : kind == GhostHuntPrototype.GhostKind.Shadow
                 ? new Color(0.62f, 0.38f, 0.95f, 0.72f)
                 : new Color(1f, 0.42f, 0.18f, 0.72f);
 
-        foreach (var renderer in GetComponentsInChildren<Renderer>(true))
+        anomaly = transform.Find("Anomaly")?.GetComponent<Renderer>();
+        targetCollider = GetComponent<Collider>();
+        ghostRenderers = GetComponentsInChildren<Renderer>(true);
+        glow = new MaterialPropertyBlock();
+
+        foreach (var renderer in ghostRenderers)
         {
+            if (renderer == anomaly) continue;
             var material = renderer.material;
             var part = renderer.gameObject.name;
             var color = part.Contains("Eye") ? new Color(0.9f, 1f, 1f)
@@ -23,15 +36,41 @@ public sealed class GhostPrototypeActor : MonoBehaviour
             material.color = color;
             material.EnableKeyword("_EMISSION");
             material.SetColor("_EmissionColor", color * 0.3f);
+            var isFace = part.Contains("Eye") || part.Contains("Mouth");
+            if (isFace) continue;
+
             material.SetOverrideTag("RenderType", "Transparent");
             material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
             material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            material.SetInt("_ZWrite", part.Contains("Eye") || part.Contains("Mouth") ? 1 : 0);
-            material.SetFloat("_Mode", part.Contains("Eye") || part.Contains("Mouth") ? 0f : 3f);
-            material.SetFloat("_Surface", part.Contains("Eye") || part.Contains("Mouth") ? 0f : 1f);
+            material.SetInt("_ZWrite", 0);
+            material.SetFloat("_Surface", 1f);
             material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            material.EnableKeyword("_ALPHABLEND_ON");
-            material.renderQueue = part.Contains("Eye") || part.Contains("Mouth") ? 2000 : 3000;
+            material.renderQueue = 3000;
         }
+    }
+
+    public bool IsInBeam(Ray ray, float reach)
+    {
+        return targetCollider != null && targetCollider.Raycast(ray, out _, reach);
+    }
+
+    public void SetAppearance(bool revealed, bool weakened)
+    {
+        foreach (var renderer in ghostRenderers)
+        {
+            if (renderer == anomaly) continue;
+            renderer.enabled = revealed;
+            renderer.GetPropertyBlock(glow);
+            glow.SetColor(EmissionColor, renderer.sharedMaterial.GetColor(EmissionColor) * (weakened ? 5f : 1f));
+            renderer.SetPropertyBlock(glow);
+        }
+
+        if (anomaly == null) return;
+        anomaly.enabled = !revealed;
+        var pulse = 0.35f + 0.25f * Mathf.Sin(Time.time * 2.5f + index);
+        anomaly.GetPropertyBlock(glow);
+        glow.SetColor("_BaseColor", bodyColor);
+        glow.SetColor(EmissionColor, bodyColor * pulse);
+        anomaly.SetPropertyBlock(glow);
     }
 }

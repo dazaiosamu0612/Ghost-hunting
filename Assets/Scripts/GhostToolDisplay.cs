@@ -16,10 +16,36 @@ public sealed class GhostToolDisplay : MonoBehaviour
     private bool isDropped;
     private Vector3 droppedPosition;
 
+    private AudioSource trapSound;
+    private Transform trapBeam;
+    private Transform trapDome;
+    private Renderer[] trapIndicators;
+    private Vector3 beamScale;
+    private Vector3 domeScale;
+    private float trapEffectStarted;
+    private bool trapPlaced;
+    private bool trapCaptured;
+
+    public bool IsTrapArmed => trapPlaced && !trapCaptured && Time.time - trapEffectStarted >= 0.45f;
+    public Vector3 TrapFieldCenter => transform.TransformPoint(new Vector3(0f, 0.07f, 0f));
+
     private void Awake()
     {
         CacheHomePose();
-        ApplyPlaceholderMaterials();
+        if (kind == ToolType.Flash || kind == ToolType.Trap)
+            ApplyPlaceholderMaterials();
+        if (kind != ToolType.Trap) return;
+
+        trapSound = GetComponent<AudioSource>();
+        trapBeam = transform.Find("Capture Beam");
+        trapDome = transform.Find("Capture Dome");
+        if (trapBeam != null) beamScale = trapBeam.localScale;
+        if (trapDome != null) domeScale = trapDome.localScale;
+        var indicators = new System.Collections.Generic.List<Renderer>();
+        foreach (var renderer in GetComponentsInChildren<Renderer>(true))
+            if (renderer.name.StartsWith("Trap Indicator", System.StringComparison.Ordinal))
+                indicators.Add(renderer);
+        trapIndicators = indicators.ToArray();
     }
 
     private void CacheHomePose()
@@ -43,17 +69,26 @@ public sealed class GhostToolDisplay : MonoBehaviour
         foreach (var renderer in GetComponentsInChildren<Renderer>(true))
         {
             var part = renderer.gameObject.name;
+            if (part.StartsWith("Capture ", System.StringComparison.Ordinal)) continue;
             var color = part.Contains("Body") || part.Contains("Handle") || part.Contains("Base")
                 ? new Color(0.08f, 0.10f, 0.14f) : glow;
             var material = renderer.material;
             material.color = color;
             material.EnableKeyword("_EMISSION");
             material.SetColor("_EmissionColor", color * 0.35f);
+            if (kind == ToolType.Trap && (part.Contains("Body") || part.Contains("Base")))
+                material.SetFloat("_Smoothness", 0.22f);
         }
     }
 
     private void Update()
     {
+        if (trapPlaced)
+        {
+            UpdateTrapEffect();
+            return;
+        }
+
         if (isHeld) return;
 
         var restPosition = isDropped ? droppedPosition : homePosition;
@@ -68,6 +103,7 @@ public sealed class GhostToolDisplay : MonoBehaviour
     public void PickUp(Transform handAnchor)
     {
         CacheHomePose();
+        ClearTrapEffect();
         isHeld = true;
         isDropped = false;
         transform.SetParent(handAnchor, false);
@@ -79,6 +115,7 @@ public sealed class GhostToolDisplay : MonoBehaviour
     public void ReturnToRow()
     {
         CacheHomePose();
+        ClearTrapEffect();
         isHeld = false;
         isDropped = false;
         transform.SetParent(homeParent, false);
@@ -95,6 +132,60 @@ public sealed class GhostToolDisplay : MonoBehaviour
         transform.SetParent(null, false);
         transform.SetPositionAndRotation(droppedPosition, Quaternion.identity);
         SetCollidersEnabled(true);
+    }
+
+    public void PlaceTrap(Vector3 point)
+    {
+        DropAt(point);
+        trapPlaced = true;
+        trapCaptured = false;
+        trapEffectStarted = Time.time;
+        UpdateTrapEffect();
+    }
+
+    public void CaptureGhost()
+    {
+        trapCaptured = true;
+        trapEffectStarted = Time.time;
+        SetIndicatorColor(new Color(1f, 0.08f, 0.04f));
+        if (trapSound != null) trapSound.Play();
+    }
+
+    private void UpdateTrapEffect()
+    {
+        var elapsed = Time.time - trapEffectStarted;
+        var beam = trapCaptured ? 1f - Mathf.Clamp01(elapsed / 0.3f) : 1f;
+        var dome = trapCaptured
+            ? 1f - Mathf.Clamp01(elapsed / 0.3f)
+            : Mathf.Clamp01((elapsed - 0.12f) / 0.33f);
+        ScaleEffect(trapBeam, beamScale, beam);
+        ScaleEffect(trapDome, domeScale, dome);
+    }
+
+    private static void ScaleEffect(Transform effect, Vector3 originalScale, float amount)
+    {
+        if (effect == null) return;
+        effect.gameObject.SetActive(amount > 0f);
+        effect.localScale = originalScale * amount;
+    }
+
+    private void ClearTrapEffect()
+    {
+        if (!trapPlaced) return;
+        trapPlaced = false;
+        trapCaptured = false;
+        ScaleEffect(trapBeam, beamScale, 0f);
+        ScaleEffect(trapDome, domeScale, 0f);
+        SetIndicatorColor(new Color(0.18f, 0.82f, 1f));
+    }
+
+    private void SetIndicatorColor(Color color)
+    {
+        foreach (var indicator in trapIndicators)
+        {
+            indicator.material.color = color;
+            indicator.material.SetColor("_EmissionColor", color * 0.8f);
+        }
     }
 
     private void SetCollidersEnabled(bool value)
