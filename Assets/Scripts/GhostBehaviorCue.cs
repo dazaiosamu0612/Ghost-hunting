@@ -3,7 +3,6 @@ using UnityEngine;
 public sealed class GhostBehaviorCue : MonoBehaviour
 {
     [SerializeField] private AudioSource knocks;
-    [SerializeField] private GameObject shadowSilhouette;
     [SerializeField] private Transform throwOrigin;
     [SerializeField] private Transform[] props;
     [SerializeField] private Transform[] fragments;
@@ -12,6 +11,7 @@ public sealed class GhostBehaviorCue : MonoBehaviour
     private const float FlightTime = 0.62f;
     private const float BreakTime = 0.33f;
     private float nextKnock;
+    private float knockStarted = float.NegativeInfinity;
     private float nextFlicker;
     private float flickerUntil;
     private float nextThrow;
@@ -22,14 +22,27 @@ public sealed class GhostBehaviorCue : MonoBehaviour
     private Vector3 landing;
     private Quaternion releaseRotation;
 
-    public bool OwnsSilhouette(Renderer renderer)
+    public bool ShadowFlickering { get; private set; }
+
+    public float KnockImpact
     {
-        return shadowSilhouette != null && renderer.transform.IsChildOf(shadowSilhouette.transform);
+        get
+        {
+            var elapsed = Time.time - knockStarted;
+            return Mathf.Max(Strike(elapsed - 0.018f), Mathf.Max(Strike(elapsed - 0.224f), Strike(elapsed - 0.476f)));
+        }
+    }
+
+    private static float Strike(float elapsed)
+    {
+        return elapsed >= 0f && elapsed < 0.15f ? 1f - elapsed / 0.15f : 0f;
     }
 
     private void OnEnable()
     {
         nextKnock = Time.time + 0.7f;
+        knockStarted = float.NegativeInfinity;
+        ShadowFlickering = false;
         nextFlicker = Time.time + 0.35f;
         flickerUntil = 0f;
         nextThrow = Time.time + 1.15f;
@@ -38,7 +51,7 @@ public sealed class GhostBehaviorCue : MonoBehaviour
 
     private void OnDisable()
     {
-        if (shadowSilhouette != null) shadowSilhouette.SetActive(false);
+        ShadowFlickering = false;
         if (knocks != null) knocks.Stop();
         if (throwOrigin == null) return;
 
@@ -48,7 +61,7 @@ public sealed class GhostBehaviorCue : MonoBehaviour
         flyingProp = null;
     }
 
-    public void Tick(bool revealed, bool weakened)
+    public void Tick(GhostHuntPrototype.GhostKind kind, bool revealed, bool weakened, Vector3 playerPosition)
     {
         if (knocks != null)
         {
@@ -59,15 +72,16 @@ public sealed class GhostBehaviorCue : MonoBehaviour
             else if (Time.time >= nextKnock)
             {
                 knocks.Play();
+                knockStarted = Time.time;
                 nextKnock = Time.time + Random.Range(3.2f, 4.7f);
             }
         }
 
-        if (shadowSilhouette != null)
+        if (kind == GhostHuntPrototype.GhostKind.Shadow)
             UpdateSilhouette(revealed);
 
         if (throwOrigin != null)
-            UpdateThrownObjects(!revealed);
+            UpdateThrownObjects(!revealed, playerPosition);
     }
 
     private void UpdateSilhouette(bool revealed)
@@ -75,7 +89,7 @@ public sealed class GhostBehaviorCue : MonoBehaviour
         if (revealed)
         {
             flickerUntil = 0f;
-            shadowSilhouette.SetActive(false);
+            ShadowFlickering = false;
             return;
         }
 
@@ -85,22 +99,22 @@ public sealed class GhostBehaviorCue : MonoBehaviour
             nextFlicker = Time.time + Random.Range(1.3f, 2.6f);
         }
 
-        var flickering = Time.time < flickerUntil &&
+        ShadowFlickering = Time.time < flickerUntil &&
             (flickerUntil - Time.time > 0.13f || flickerUntil - Time.time < 0.08f);
-        if (shadowSilhouette.activeSelf != flickering)
-            shadowSilhouette.SetActive(flickering);
     }
 
-    private void UpdateThrownObjects(bool allowNewThrow)
+    private void UpdateThrownObjects(bool allowNewThrow, Vector3 playerPosition)
     {
         if (flyingProp == null)
         {
             if (!allowNewThrow || Time.time < nextThrow || props.Length == 0) return;
             flyingProp = props[throwCount % props.Length];
-            var direction = Quaternion.Euler(0f, (throwCount % 8) * 125f, 0f) * throwOrigin.forward;
+            var towardPlayer = Vector3.ProjectOnPlane(playerPosition - transform.position, Vector3.up);
+            var direction = towardPlayer.sqrMagnitude > 0.01f ? towardPlayer.normalized : throwOrigin.forward;
+            var travel = Mathf.Clamp(towardPlayer.magnitude, 0.9f, 3.8f);
             release = transform.position - Vector3.up * 0.22f + direction * 0.15f;
             releaseRotation = Quaternion.LookRotation(direction);
-            landing = new Vector3(release.x, throwOrigin.position.y + 0.07f, release.z) + direction * 1.25f;
+            landing = new Vector3(release.x, throwOrigin.position.y + 0.07f, release.z) + direction * travel;
             throwStarted = Time.time;
             flyingProp.SetPositionAndRotation(release, releaseRotation);
             flyingProp.gameObject.SetActive(true);
@@ -111,7 +125,7 @@ public sealed class GhostBehaviorCue : MonoBehaviour
         {
             var progress = elapsed / FlightTime;
             flyingProp.SetPositionAndRotation(
-                Vector3.Lerp(release, landing, progress) + Vector3.up * (Mathf.Sin(progress * Mathf.PI) * 0.54f),
+                Vector3.Lerp(release, landing, progress) + Vector3.up * (progress * (1f - progress) * 2.16f),
                 Quaternion.Euler(progress * 260f, progress * 130f, 0f) * releaseRotation);
             return;
         }

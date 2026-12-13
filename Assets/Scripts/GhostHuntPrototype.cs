@@ -17,6 +17,9 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         public GameObject Root;
         public GhostKind Kind;
         public bool Weakened;
+        public float WeakenedAt;
+        public Vector3 FallStart;
+        public Vector3 FallTarget;
         public float Phase;
         public Vector3 BasePosition;
         public Quaternion BaseRotation;
@@ -42,6 +45,13 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private Ghost emfTarget;
     private GhostToolDisplay placedTrap;
     private const float CaptureRadius = 1.65f;
+    private const float CaptureDuration = 0.62f;
+    private Ghost captive;
+    private float captureStarted;
+    private Vector3 captureStart;
+    private Vector3 captureDestination;
+    private Quaternion previousView;
+    private float shadowPauseUntil;
     private bool finished;
     private bool paused;
     private string status = "Выбери прибор из ряда рядом с игроком.";
@@ -69,6 +79,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             return;
         }
 
+        previousView = playerCamera.transform.rotation;
         uvBeam = playerCamera.transform.Find("UV Beam")?.GetComponent<Light>();
         toolDisplays.AddRange(FindObjectsByType<GhostToolDisplay>(FindObjectsSortMode.None));
 
@@ -181,7 +192,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         var display = hit.collider.GetComponentInParent<GhostToolDisplay>();
         if (display == null) return false;
 
-        SelectTool(display);
+        if (display != placedTrap || captive == null) SelectTool(display);
         return true;
     }
 
@@ -216,39 +227,33 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         if (Physics.Raycast(ray, out var hit, 12f))
             aimed = FindGhost(hit.transform);
 
+        var turnSpeed = Quaternion.Angle(previousView, playerCamera.transform.rotation) / Mathf.Max(Time.deltaTime, 0.001f);
+        previousView = playerCamera.transform.rotation;
+        if (turnSpeed > 240f) shadowPauseUntil = Time.time + 0.45f;
+
         var usingEmf = heldTool != null && CurrentTool == Tool.Emf;
         emfTarget = usingEmf ? FindEmfTarget(ray) : null;
 
         foreach (var ghost in ghosts)
         {
-            if (!ghost.Weakened)
-            {
-                ghost.Phase += Time.deltaTime;
-                var phase = ghost.Phase;
-                var localMotion = ghost.Kind switch
-                {
-                    GhostKind.Knocker => new Vector3(Mathf.Sin(phase * 0.8f) * 0.32f, 0f, 0f),
-                    GhostKind.Shadow => new Vector3(0f, 0f, Mathf.Sin(phase * 0.55f) * 0.42f),
-                    _ => new Vector3(Mathf.Cos(phase) * 0.5f, 0f, Mathf.Sin(phase) * 0.5f)
-                };
-                localMotion.y = Mathf.Sin(phase * 1.35f) * 0.035f;
-                ghost.Root.transform.position = ghost.BasePosition + ghost.BaseRotation * localMotion;
-            }
+            if (ghost == captive) continue;
+            UpdateGhostMotion(ghost);
 
-            var close = Vector3.Distance(playerTransform.position, ghost.Root.transform.position) <= 2f;
+            var distance = Vector3.Distance(playerTransform.position, ghost.Root.transform.position);
+            var close = distance <= 2f;
             var detecting = ghost == emfTarget;
             var inLight = ghost == aimed && uvBeam != null && uvBeam.enabled;
             if (ghost.Kind == GhostKind.Poltergeist)
-                ghost.Revealed |= detecting || inLight || (close && CanSee(ghost));
+                ghost.Revealed |= detecting || (close && CanSee(ghost));
             else if (ghost.Kind != GhostKind.Shadow)
                 ghost.Revealed |= close || inLight;
-            var visible = ghost.Revealed || detecting;
-            ghost.Actor.SetAppearance(visible, ghost.Weakened);
-            ghost.Cue?.Tick(visible, ghost.Weakened);
-
-            if (usingEmf && ghost.Kind == GhostKind.Shadow && !ghost.Weakened &&
-                Vector3.Distance(playerTransform.position, ghost.Root.transform.position) <= 3f)
+            if (detecting && ghost.Kind == GhostKind.Shadow && !ghost.Weakened && distance <= 3f)
                 Weaken(ghost);
+
+            var visible = ghost.Revealed || detecting;
+            ghost.Cue?.Tick(ghost.Kind, visible, ghost.Weakened, playerTransform.position);
+            var weakenedFor = ghost.Weakened ? Time.time - ghost.WeakenedAt : -1f;
+            ghost.Actor.Present(visible, distance, ghost.Phase, weakenedFor);
         }
 
         var scanning = aimed != null && !aimed.Weakened && aimed.Kind == GhostKind.Knocker &&
@@ -265,6 +270,37 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         {
             status = "Это " + GhostName(aimed.Kind) + ". Нужен прибор: " + RequiredTool(aimed.Kind) + ".";
         }
+    }
+
+    private void UpdateGhostMotion(Ghost ghost)
+    {
+        if (ghost.Weakened)
+        {
+            if (ghost.Kind == GhostKind.Knocker)
+            {
+                var progress = Mathf.Clamp01((Time.time - ghost.WeakenedAt) / 0.58f);
+                var fall = Vector3.Lerp(ghost.FallStart, ghost.FallTarget, progress * progress);
+                ghost.Root.transform.position = fall;
+            }
+            return;
+        }
+
+        if (ghost.Kind == GhostKind.Shadow && Time.time < shadowPauseUntil) return;
+        ghost.Phase += Time.deltaTime;
+        var phase = ghost.Phase;
+        var stepped = Mathf.Floor(phase * 5f) / 5f;
+        var jitter = Mathf.Floor(phase * 14f) / 14f;
+        var strike = ghost.Cue != null ? ghost.Cue.KnockImpact : 0f;
+        var offset = ghost.Kind switch
+        {
+            GhostKind.Knocker => new Vector3(Mathf.Sin(stepped * 1.75f) * 0.21f,
+                Mathf.Cos(stepped * 2.2f) * 0.12f, -strike * 0.18f),
+            GhostKind.Shadow => new Vector3(Mathf.Sin(phase * 0.65f) * 0.8f, 0f,
+                Mathf.Cos(phase * 0.5f) * 0.26f),
+            _ => new Vector3(Mathf.Cos(phase) * 0.43f + Mathf.Sin(jitter * 19f) * 0.09f,
+                Mathf.Sin(jitter * 17f) * 0.11f, Mathf.Sin(phase) * 0.43f)
+        };
+        ghost.Root.transform.position = ghost.BasePosition + ghost.BaseRotation * offset;
     }
 
     private Ghost FindEmfTarget(Ray ray)
@@ -295,7 +331,13 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     {
         ghost.Weakened = true;
         ghost.Revealed = true;
-        ghost.Actor.SetAppearance(true, true);
+        ghost.WeakenedAt = Time.time;
+        if (ghost.Kind == GhostKind.Knocker)
+        {
+            ghost.FallStart = ghost.Root.transform.position;
+            ghost.FallTarget = ghost.FallStart + ghost.BaseRotation * Vector3.forward * 0.58f;
+            ghost.FallTarget.y = playerTransform.position.y + 0.32f;
+        }
         aimProgress = 0f;
         status = GhostName(ghost.Kind) + " ослаблен. Поставь ловушку рядом.";
     }
@@ -320,6 +362,11 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private void UpdateTrap()
     {
+        if (captive != null)
+        {
+            AnimateCapture();
+            return;
+        }
         if (placedTrap == null || !placedTrap.IsTrapArmed) return;
 
         Ghost target = null;
@@ -327,6 +374,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         foreach (var ghost in ghosts)
         {
             if (!ghost.Weakened && ghost.Kind != GhostKind.Poltergeist) continue;
+            if (ghost.Weakened && Time.time - ghost.WeakenedAt < 0.58f) continue;
             var offset = ghost.Root.transform.position - placedTrap.TrapFieldCenter;
             var distance = offset.sqrMagnitude;
             if (offset.y < 0f || distance > nearest) continue;
@@ -336,9 +384,26 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
         if (target == null) return;
 
+        captive = target;
+        captureStarted = Time.time;
+        captureStart = target.Root.transform.position;
+        captureDestination = placedTrap.TrapFieldCenter;
         placedTrap.CaptureGhost();
-        target.Root.SetActive(false);
-        ghosts.Remove(target);
+        target.Actor.PlayCapture();
+    }
+
+    private void AnimateCapture()
+    {
+        var progress = Mathf.Clamp01((Time.time - captureStarted) / CaptureDuration);
+        captive.Root.transform.position = Vector3.Lerp(captureStart, captureDestination, progress * progress);
+        captive.Phase += Time.deltaTime;
+        var weakenedFor = captive.Weakened ? Time.time - captive.WeakenedAt : -1f;
+        captive.Actor.Present(true, 0f, captive.Phase, weakenedFor, progress);
+        if (progress < 1f) return;
+
+        captive.Root.SetActive(false);
+        ghosts.Remove(captive);
+        captive = null;
         captured++;
         totalCaptured++;
         status = "Призрак пойман. Ловушку можно забрать.";
@@ -367,7 +432,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             ghost.Phase = Random.Range(0f, 6.28f);
             ghost.Weakened = false;
             ghost.Root.SetActive(true);
-            ghost.Actor.SetAppearance(false, false);
+            ghost.Actor.Present(false, 20f, ghost.Phase);
             ghosts.Add(ghost);
         }
 
@@ -396,6 +461,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             display.ReturnToRow();
         heldTool = null;
         placedTrap = null;
+        captive = null;
         scanningGhost = null;
         emfTarget = null;
         aimProgress = 0f;
