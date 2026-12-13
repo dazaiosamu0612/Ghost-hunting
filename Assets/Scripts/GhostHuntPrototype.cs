@@ -3,11 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using Tool = GhostToolDisplay.ToolType;
 
-/// <summary>
-/// A dependency-free playable desktop prototype for the Ghost Hunting project.
-/// It intentionally uses Unity's built-in primitives so the core loop can be
-/// reviewed before Meta XR/MRUK packages and a Quest scene are configured.
-/// </summary>
+/// <summary>Runs the hunt in a tracked Quest room or the desktop preview scene.</summary>
 public sealed class GhostHuntPrototype : MonoBehaviour
 {
     public enum GhostKind { Knocker, Shadow, Poltergeist }
@@ -32,6 +28,12 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private readonly List<Ghost> ghostPool = new List<Ghost>();
     private readonly List<GhostToolDisplay> toolDisplays = new List<GhostToolDisplay>();
     private Camera playerCamera;
+    private QuestHuntRoom quest;
+    private bool huntStarted;
+    private Vector3 PlayerPosition => quest != null ? quest.PlayerPosition : playerTransform.position;
+    private Ray AimRay => quest != null ? quest.Aim : new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+    private bool UvActive => heldTool != null && CurrentTool == Tool.Uv &&
+        (quest != null ? quest.UseHeld : Mouse.current != null && Mouse.current.leftButton.isPressed && Cursor.lockState == CursorLockMode.Locked);
     private Light uvBeam;
     private Transform handAnchor;
     private GhostToolDisplay heldTool;
@@ -61,7 +63,8 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private void Awake()
     {
-        playerCamera = Camera.main;
+        quest = GetComponent<QuestHuntRoom>();
+        playerCamera = quest != null ? quest.Headset : Camera.main;
         var playerObject = GameObject.FindWithTag("Player");
         playerTransform = playerObject != null ? playerObject.transform : null;
         if (playerCamera == null || playerTransform == null)
@@ -71,7 +74,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             return;
         }
 
-        handAnchor = playerCamera.transform.Find("Held Item Anchor");
+        handAnchor = quest != null ? quest.HandAnchor : playerCamera.transform.Find("Held Item Anchor");
         if (handAnchor == null)
         {
             Debug.LogError("Ghost Hunting: в Main Camera не найден объект Held Item Anchor.");
@@ -108,12 +111,21 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             return;
         }
 
-        StartWave();
-        Cursor.lockState = CursorLockMode.Locked;
+        if (quest == null)
+        {
+            huntStarted = true;
+            StartWave();
+            Cursor.lockState = CursorLockMode.Locked;
+        }
     }
 
     private void Update()
     {
+        if (quest != null)
+        {
+            UpdateQuest();
+            return;
+        }
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             paused = !paused;
@@ -132,9 +144,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         }
         HandleMovement();
         HandleToolSelection();
-        if (uvBeam != null)
-            uvBeam.enabled = heldTool != null && CurrentTool == Tool.Uv && Mouse.current != null &&
-                Mouse.current.leftButton.isPressed && Cursor.lockState == CursorLockMode.Locked;
+        if (uvBeam != null) uvBeam.enabled = UvActive;
         UpdateGhosts();
         UpdateTrap();
 
@@ -142,6 +152,40 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         {
             ResetRun();
         }
+    }
+
+    private void UpdateQuest()
+    {
+        if (!quest.IsReady) return;
+        if (!huntStarted)
+        {
+            foreach (var ghost in ghostPool)
+            {
+                var spawn = quest.LocateGhost(ghost.Actor);
+                ghost.BasePosition = spawn.position;
+                ghost.BaseRotation = spawn.rotation;
+                ghost.Cue?.SetQuestFloor(quest.FloorY);
+                quest.ConfigureActor(ghost.Actor);
+            }
+            previousView = playerCamera.transform.rotation;
+            huntStarted = true;
+            StartWave();
+        }
+
+        if (quest.RestartPressed) ResetRun();
+        if (!finished)
+        {
+            if (quest.DropPressed && heldTool != null)
+                DropHeldTool();
+            else if (quest.UsePressed)
+                UseToolOrPickUp();
+            UpdateGhosts();
+            UpdateTrap();
+        }
+        quest.UpdatePointer(!finished && UvActive);
+        var progress = aimProgress > 0f ? $"\nУФ: {aimProgress:0.0} / 2 с" : "";
+        quest.SetHud($"Волна {wave}/5 · Поймано {captured}/{waveTarget}\n{status}{progress}",
+            heldTool != null && CurrentTool == Tool.Emf ? EmfReading() : "");
     }
 
     private void HandleMovement()
@@ -180,15 +224,20 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             return;
         }
 
-        if (!mouse.leftButton.wasPressedThisFrame || TrySelectTool()) return;
-        if (heldTool == null) return;
+        if (mouse.leftButton.wasPressedThisFrame) UseToolOrPickUp();
+    }
+
+    private void UseToolOrPickUp()
+    {
+        if (TrySelectTool() || heldTool == null) return;
         if (CurrentTool == Tool.Trap) TryTrap();
     }
 
     private bool TrySelectTool()
     {
-        var ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
-        if (!Physics.Raycast(ray, out var hit, 3f)) return false;
+        var ray = AimRay;
+        var reach = quest != null ? quest.DistanceToSurface(ray, 3f) : 3f;
+        if (!Physics.Raycast(ray, out var hit, reach)) return false;
         var display = hit.collider.GetComponentInParent<GhostToolDisplay>();
         if (display == null) return false;
 
@@ -210,21 +259,24 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private void DropHeldTool()
     {
-        var dropPosition = playerTransform.position
-            + playerTransform.forward * 1.15f
-            + Vector3.up * 1.15f;
+        var dropPosition = quest != null
+            ? AimRay.GetPoint(Mathf.Min(0.35f, quest.DistanceToSurface(AimRay, 0.4f) * 0.75f))
+            : playerTransform.position + playerTransform.forward * 1.15f + Vector3.up * 1.15f;
 
         heldTool.DropAt(dropPosition);
         heldTool = null;
         aimProgress = 0f;
-        status = "Прибор оставлен в воздухе. Наведи прицел и нажми ЛКМ, чтобы взять.";
+        status = quest != null ? "Прибор оставлен в воздухе. Чтобы взять его, наведи контроллер и нажми курок." :
+            "Прибор оставлен в воздухе. Наведи прицел и нажми ЛКМ, чтобы взять.";
     }
 
     private void UpdateGhosts()
     {
-        var ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+        var ray = AimRay;
         Ghost aimed = null;
-        if (Physics.Raycast(ray, out var hit, 12f))
+        var canAim = quest == null || quest.ControllerTracked;
+        var reach = quest != null ? quest.DistanceToSurface(ray, 12f) : 12f;
+        if (canAim && Physics.Raycast(ray, out var hit, reach))
             aimed = FindGhost(hit.transform);
 
         var turnSpeed = Quaternion.Angle(previousView, playerCamera.transform.rotation) / Mathf.Max(Time.deltaTime, 0.001f);
@@ -232,17 +284,17 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         if (turnSpeed > 240f) shadowPauseUntil = Time.time + 0.45f;
 
         var usingEmf = heldTool != null && CurrentTool == Tool.Emf;
-        emfTarget = usingEmf ? FindEmfTarget(ray) : null;
+        emfTarget = usingEmf && canAim ? FindEmfTarget(ray) : null;
 
         foreach (var ghost in ghosts)
         {
             if (ghost == captive) continue;
             UpdateGhostMotion(ghost);
 
-            var distance = Vector3.Distance(playerTransform.position, ghost.Root.transform.position);
+            var distance = Vector3.Distance(PlayerPosition, ghost.Root.transform.position);
             var close = distance <= 2f;
             var detecting = ghost == emfTarget;
-            var inLight = ghost == aimed && uvBeam != null && uvBeam.enabled;
+            var inLight = ghost == aimed && UvActive;
             if (ghost.Kind == GhostKind.Poltergeist)
                 ghost.Revealed |= detecting || (close && CanSee(ghost));
             else if (ghost.Kind != GhostKind.Shadow)
@@ -251,14 +303,12 @@ public sealed class GhostHuntPrototype : MonoBehaviour
                 Weaken(ghost);
 
             var visible = ghost.Revealed || detecting;
-            ghost.Cue?.Tick(ghost.Kind, visible, ghost.Weakened, playerTransform.position);
+            ghost.Cue?.Tick(ghost.Kind, visible, ghost.Weakened, PlayerPosition);
             var weakenedFor = ghost.Weakened ? Time.time - ghost.WeakenedAt : -1f;
             ghost.Actor.Present(visible, distance, ghost.Phase, weakenedFor);
         }
 
-        var scanning = aimed != null && !aimed.Weakened && aimed.Kind == GhostKind.Knocker &&
-            heldTool != null && CurrentTool == Tool.Uv && Mouse.current != null &&
-            Mouse.current.leftButton.isPressed && Cursor.lockState == CursorLockMode.Locked;
+        var scanning = aimed != null && !aimed.Weakened && aimed.Kind == GhostKind.Knocker && UvActive;
         if (!scanning || scanningGhost != aimed) aimProgress = 0f;
         scanningGhost = scanning ? aimed : null;
         if (scanning)
@@ -300,7 +350,8 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             _ => new Vector3(Mathf.Cos(phase) * 0.43f + Mathf.Sin(jitter * 19f) * 0.09f,
                 Mathf.Sin(jitter * 17f) * 0.11f, Mathf.Sin(phase) * 0.43f)
         };
-        ghost.Root.transform.position = ghost.BasePosition + ghost.BaseRotation * offset;
+        var position = ghost.BasePosition + ghost.BaseRotation * offset;
+        if (quest == null || quest.Contains(position)) ghost.Root.transform.position = position;
     }
 
     private Ghost FindEmfTarget(Ray ray)
@@ -323,6 +374,9 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         if (point.z <= 0f || point.x < 0f || point.x > 1f || point.y < 0f || point.y > 1f)
             return false;
 
+        var fromEye = position - playerCamera.transform.position;
+        if (quest != null && quest.DistanceToSurface(new Ray(playerCamera.transform.position, fromEye.normalized), fromEye.magnitude) < fromEye.magnitude - 0.04f)
+            return false;
         return !Physics.Linecast(playerCamera.transform.position, position, out var hit) ||
             FindGhost(hit.transform) == ghost;
     }
@@ -336,7 +390,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         {
             ghost.FallStart = ghost.Root.transform.position;
             ghost.FallTarget = ghost.FallStart + ghost.BaseRotation * Vector3.forward * 0.58f;
-            ghost.FallTarget.y = playerTransform.position.y + 0.32f;
+            ghost.FallTarget.y = PlayerPosition.y + 0.32f;
         }
         aimProgress = 0f;
         status = GhostName(ghost.Kind) + " ослаблен. Поставь ловушку рядом.";
@@ -344,12 +398,16 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private void TryTrap()
     {
-        var ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
-        if (!Physics.Raycast(ray, out var hit, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
-            Vector3.Dot(hit.normal, Vector3.up) < 0.95f ||
-            FindGhost(hit.transform) != null || hit.collider.GetComponentInParent<GhostToolDisplay>() != null)
+        var ray = AimRay;
+        RaycastHit hit;
+        var surfaceFound = quest != null ? quest.TryPlaceOnSurface(ray, 3f, out hit) :
+            Physics.Raycast(ray, out hit, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+            Vector3.Dot(hit.normal, Vector3.up) >= 0.95f &&
+            FindGhost(hit.transform) == null && hit.collider.GetComponentInParent<GhostToolDisplay>() == null;
+        if (!surfaceFound)
         {
-            status = "Наведи прицел на пол или стол в пределах 3 м и нажми ЛКМ.";
+            status = quest != null ? "Наведи контроллер на пол или стол и нажми курок." :
+                "Наведи прицел на пол или стол в пределах 3 м и нажми ЛКМ.";
             return;
         }
 
@@ -446,7 +504,8 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         if (wave >= 5)
         {
             finished = true;
-            status = "Охота завершена! Поймано призраков: " + totalCaptured + ". Нажми R для новой игры.";
+            status = "Охота завершена! Поймано призраков: " + totalCaptured +
+                (quest != null ? ". Нажми A для новой игры." : ". Нажми R для новой игры.");
             return;
         }
         wave++;
@@ -472,11 +531,12 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         finished = false;
         paused = false;
         StartWave();
-        Cursor.lockState = CursorLockMode.Locked;
+        if (quest == null) Cursor.lockState = CursorLockMode.Locked;
     }
 
     private void OnGUI()
     {
+        if (quest != null) return;
         var old = GUI.color;
         GUI.color = new Color(0.02f, 0.03f, 0.06f, 0.8f);
         GUI.Box(new Rect(16, 16, 350, 130), GUIContent.none);
@@ -489,13 +549,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
         if (heldTool != null && CurrentTool == Tool.Emf && !paused && !finished)
         {
-            var reading = "Наведи EMF на аномалию";
-            if (emfTarget != null && emfTarget.Root.activeInHierarchy)
-            {
-                var detected = emfTarget.Kind == GhostKind.Shadow ? "Обнаружена " : "Обнаружен ";
-                reading = detected + GhostName(emfTarget.Kind);
-            }
-            GUI.Box(new Rect(Screen.width - 270f, Screen.height - 68f, 250f, 48f), "EMF\n" + reading);
+            GUI.Box(new Rect(Screen.width - 270f, Screen.height - 68f, 250f, 48f), "EMF\n" + EmfReading());
         }
 
         var centerX = Screen.width * 0.5f;
@@ -513,6 +567,13 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         {
             GUI.Box(new Rect(Screen.width / 2f - 120, Screen.height / 2f - 40, 240, 80), "Пауза\nНажми Esc, чтобы продолжить");
         }
+    }
+
+    private string EmfReading()
+    {
+        if (emfTarget == null || !emfTarget.Root.activeInHierarchy) return "Наведи EMF на аномалию";
+        var detected = emfTarget.Kind == GhostKind.Shadow ? "Обнаружена " : "Обнаружен ";
+        return detected + GhostName(emfTarget.Kind);
     }
 
     private static string ToolName(Tool tool)

@@ -3,6 +3,8 @@ using UnityEngine;
 public sealed class GhostBehaviorCue : MonoBehaviour
 {
     [SerializeField] private AudioSource knocks;
+    [SerializeField] private AudioSource ambientSound;
+    private float? questFloor;
     [SerializeField] private Transform throwOrigin;
     [SerializeField] private Transform[] props;
     [SerializeField] private Transform[] fragments;
@@ -38,8 +40,11 @@ public sealed class GhostBehaviorCue : MonoBehaviour
         return elapsed >= 0f && elapsed < 0.15f ? 1f - elapsed / 0.15f : 0f;
     }
 
+    public void SetQuestFloor(float height) => questFloor = height;
+
     private void OnEnable()
     {
+        if (ambientSound != null) ambientSound.Play();
         nextKnock = Time.time + 0.7f;
         knockStarted = float.NegativeInfinity;
         ShadowFlickering = false;
@@ -53,6 +58,7 @@ public sealed class GhostBehaviorCue : MonoBehaviour
     {
         ShadowFlickering = false;
         if (knocks != null) knocks.Stop();
+        if (ambientSound != null) ambientSound.Stop();
         if (throwOrigin == null) return;
 
         if (flyingProp != null) flyingProp.gameObject.SetActive(false);
@@ -63,6 +69,7 @@ public sealed class GhostBehaviorCue : MonoBehaviour
 
     public void Tick(GhostHuntPrototype.GhostKind kind, bool revealed, bool weakened, Vector3 playerPosition)
     {
+        if (weakened && ambientSound != null && ambientSound.isPlaying) ambientSound.Stop();
         if (knocks != null)
         {
             if (weakened)
@@ -114,7 +121,7 @@ public sealed class GhostBehaviorCue : MonoBehaviour
             var travel = Mathf.Clamp(towardPlayer.magnitude, 0.9f, 3.8f);
             release = transform.position - Vector3.up * 0.22f + direction * 0.15f;
             releaseRotation = Quaternion.LookRotation(direction);
-            landing = new Vector3(release.x, throwOrigin.position.y + 0.07f, release.z) + direction * travel;
+            landing = new Vector3(release.x, (questFloor ?? throwOrigin.position.y) + 0.07f, release.z) + direction * travel;
             throwStarted = Time.time;
             flyingProp.SetPositionAndRotation(release, releaseRotation);
             flyingProp.gameObject.SetActive(true);

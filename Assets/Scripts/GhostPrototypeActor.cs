@@ -20,6 +20,7 @@ public sealed class GhostPrototypeActor : MonoBehaviour
     private GhostBehaviorCue cue;
     private MaterialPropertyBlock glow;
     private bool playedCollapse;
+    private bool questLook;
 
     private void Awake()
     {
@@ -39,6 +40,26 @@ public sealed class GhostPrototypeActor : MonoBehaviour
     private void OnDisable()
     {
         if (wall != null) wall.SetActive(false);
+    }
+
+    public void UseQuestMaterials(Material cloth, Material skin, Material anomalyMaterial)
+    {
+        questLook = true;
+        if (wall != null)
+        {
+            foreach (var renderer in wall.GetComponentsInChildren<Renderer>(true))
+                if (cracks == null || !renderer.transform.IsChildOf(cracks.transform)) renderer.enabled = false;
+        }
+        var marker = transform.Find("Anomaly")?.GetComponent<Renderer>();
+        if (marker != null && anomalyMaterial != null) marker.sharedMaterial = anomalyMaterial;
+        if (kind != Kind.Shadow || cloth == null || skin == null) return;
+        var sheet = GetComponentInChildren<SkinnedMeshRenderer>(true);
+        if (sheet != null) sheet.sharedMaterials = new[] { cloth, skin };
+    }
+
+    public void SetQuestWall(Vector3 position, Quaternion rotation)
+    {
+        if (wall != null) wall.transform.SetPositionAndRotation(position, rotation);
     }
 
     public bool TryScan(Ray ray, float reach, out RaycastHit hit)
@@ -73,6 +94,7 @@ public sealed class GhostPrototypeActor : MonoBehaviour
 
         var color = kind == Kind.Knocker ? new Color(0.64f, 0.69f, 0.14f) : new Color(0.12f, 0.74f, 1f);
         var pulse = 0.35f + 0.25f * Mathf.Sin(Time.time * 2.5f + index);
+        if (questLook) color.a = 0.52f;
         glow.SetColor(BaseColor, color);
         glow.SetColor(EmissionColor, color * pulse);
         anomaly.SetPropertyBlock(glow);

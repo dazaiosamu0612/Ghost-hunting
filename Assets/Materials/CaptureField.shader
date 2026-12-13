@@ -9,7 +9,7 @@ Shader "Ghost Hunting/Capture Field"
         Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Transparent" "Queue" = "Transparent" }
         Pass
         {
-            Blend SrcAlpha One
+            Blend SrcAlpha One, One OneMinusSrcAlpha
             ZWrite Off
             Cull Back
 
@@ -17,7 +17,10 @@ Shader "Ghost Hunting/Capture Field"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
+            #pragma target 3.5
+            #pragma multi_compile _ HARD_OCCLUSION SOFT_OCCLUSION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.meta.xr.sdk.core/Shaders/EnvironmentDepth/URP/EnvironmentOcclusionURP.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _FieldColor;
@@ -62,7 +65,8 @@ Shader "Ghost Hunting/Capture Field"
                 half spark = step(0.985, frac(sin(dot(cell, float3(12.9898, 78.233, 34.51))) * 43758.5453));
                 half flicker = 0.5h + 0.5h * sin(_Time.y * 12.0 + cell.y);
                 half alpha = saturate(0.13h + rim * 0.65h + wave * 0.3h + spark * flicker);
-                return half4(_FieldColor.rgb, _FieldColor.a * alpha);
+                half visibility = META_DEPTH_GET_OCCLUSION_VALUE_WORLDPOS(input.positionWS, 0.015);
+                return half4(_FieldColor.rgb, _FieldColor.a * alpha * visibility);
             }
             ENDHLSL
         }
