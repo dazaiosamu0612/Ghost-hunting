@@ -4,6 +4,7 @@ using Meta.XR.MRUtilityKit;
 using UnityEngine;
 using UnityEngine.Android;
 using UnityEngine.XR.OpenXR;
+using Kind = GhostHuntPrototype.GhostKind;
 
 [DefaultExecutionOrder(-50)]
 public sealed class QuestHuntRoom : MonoBehaviour
@@ -187,33 +188,72 @@ public sealed class QuestHuntRoom : MonoBehaviour
     public Pose LocateGhost(GhostPrototypeActor actor)
     {
         var direction = Quaternion.Euler(0f, actor.index * 137.50776f, 0f) * Vector3.forward;
+        if (actor.kind == Kind.Poltergeist) return LocatePoltergeist(direction, actor.index);
+
         var floorRay = new Ray(origin + Vector3.up * 0.85f, direction);
         var position = ClampToRoom(origin + direction * 0.8f);
         var facing = -direction;
-        if (actor.kind == GhostHuntPrototype.GhostKind.Poltergeist && furniture.Count > 0)
-        {
-            var anchor = furniture[actor.index % furniture.Count];
-            var center = anchor.transform.TransformPoint(anchor.VolumeBounds.Value.center);
-            var towardCenter = Vector3.ProjectOnPlane(origin - center, Vector3.up);
-            if (towardCenter.sqrMagnitude < 0.001f) towardCenter = -direction;
-            var localDirection = anchor.transform.InverseTransformDirection(towardCenter.normalized);
-            var extent = anchor.VolumeBounds.Value.extents;
-            var radius = Vector3.Dot(new Vector3(Mathf.Abs(localDirection.x), Mathf.Abs(localDirection.y), Mathf.Abs(localDirection.z)), extent);
-            position = ClampToRoom(center + towardCenter.normalized * (radius + 0.27f));
-            facing = towardCenter.normalized;
-        }
-        else if (room.Raycast(floorRay, 20f, Walls, out var wallHit))
+        if (room.Raycast(floorRay, 20f, Walls, out var wallHit))
         {
             facing = Vector3.ProjectOnPlane(wallHit.normal, Vector3.up).normalized;
             if (facing.sqrMagnitude < 0.01f) facing = -direction;
             if (Vector3.Dot(facing, origin - wallHit.point) < 0f) facing = -facing;
-            position = ClampToRoom(wallHit.point + facing * (actor.kind == GhostHuntPrototype.GhostKind.Knocker ? 0.34f : 0.58f));
+            position = ClampToRoom(wallHit.point + facing * (actor.kind == Kind.Knocker ? 0.34f : 0.58f));
             var rotation = Quaternion.LookRotation(facing);
-            if (actor.kind == GhostHuntPrototype.GhostKind.Knocker)
+            if (actor.kind == Kind.Knocker)
                 actor.SetQuestWall(new Vector3(wallHit.point.x, floorY + 1.22f, wallHit.point.z), rotation);
         }
         position.y = floorY + 1.20f;
         return new Pose(position, Quaternion.LookRotation(facing));
+    }
+
+    private Pose LocatePoltergeist(Vector3 direction, int index)
+    {
+        var player = PlayerPosition;
+        var forward = Vector3.ProjectOnPlane(headset.transform.forward, Vector3.up).normalized;
+        var position = roomCenter + Vector3.up * 0.65f;
+        var best = float.NegativeInfinity;
+        for (var i = 0; i < furniture.Count; i++)
+        {
+            var anchor = furniture[(index + i) % furniture.Count];
+            var bounds = anchor.VolumeBounds.Value;
+            var center = anchor.transform.TransformPoint(bounds.center);
+            var rayHeight = bounds.extents.magnitude + 0.2f;
+            if (!anchor.Raycast(new Ray(center + Vector3.up * rayHeight, Vector3.down), rayHeight * 2f, out var top))
+                continue;
+            if (top.point.y > floorY + 1.45f || !Contains(top.point)) continue;
+            var score = PoltergeistSpawnScore(top.point, player, forward);
+            if (score <= best) continue;
+            best = score;
+            position = top.point + Vector3.up * 0.30f;
+        }
+
+        if (float.IsNegativeInfinity(best))
+        {
+            var rayOrigin = (Contains(player) ? player : origin) + Vector3.up * 0.85f;
+            for (var i = 0; i < 8; i++)
+            {
+                var heading = Quaternion.Euler(0f, i * 45f, 0f) * direction;
+                if (!room.Raycast(new Ray(rayOrigin, heading), 20f, Walls, out var wallHit)) continue;
+                var candidate = wallHit.point - heading * 0.24f;
+                if (!Contains(candidate)) continue;
+                var score = PoltergeistSpawnScore(candidate, player, forward);
+                if (score <= best) continue;
+                best = score;
+                position = new Vector3(candidate.x, floorY + 0.65f, candidate.z);
+            }
+        }
+
+        var facing = Vector3.ProjectOnPlane(player - position, Vector3.up);
+        return new Pose(position, Quaternion.LookRotation(facing.sqrMagnitude > 0.01f ? facing : -direction));
+    }
+
+    private static float PoltergeistSpawnScore(Vector3 point, Vector3 player, Vector3 forward)
+    {
+        var offset = Vector3.ProjectOnPlane(point - player, Vector3.up);
+        var distance = offset.magnitude;
+        var directlyAhead = Mathf.InverseLerp(0.55f, 1f, Vector3.Dot(forward, offset.normalized));
+        return Mathf.Min(distance, 3f) - Mathf.Max(0f, 1.65f - distance) * 3f - directlyAhead * 1.1f;
     }
 
     private Vector3 ClampToRoom(Vector3 point)

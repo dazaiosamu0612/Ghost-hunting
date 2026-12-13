@@ -48,6 +48,8 @@ public sealed class QuestHuntUi : MonoBehaviour
     private bool rulesSeen;
     private bool adjusting;
     private bool waitingForHeadPose;
+    private bool placedWithRoom;
+    private float finishMainPlacementAt;
     private float volume;
 
     public bool IsHunting => page == Page.Hunt;
@@ -72,12 +74,6 @@ public sealed class QuestHuntUi : MonoBehaviour
 
     private void Update()
     {
-        if (waitingForHeadPose && room.HeadTracked)
-        {
-            PlaceMenu();
-            waitingForHeadPose = false;
-        }
-
         if (page == Page.Room)
         {
             SetText(roomMessage, room.RoomStatus);
@@ -140,6 +136,21 @@ public sealed class QuestHuntUi : MonoBehaviour
         if (pressed && hovered != null) hovered.onClick.Invoke();
     }
 
+    private void LateUpdate()
+    {
+        if (page == Page.Main && room.IsReady && !placedWithRoom)
+        {
+            placedWithRoom = true;
+            finishMainPlacementAt = -1f;
+            waitingForHeadPose = true;
+        }
+        if (!waitingForHeadPose || !room.HeadTracked) return;
+        PlaceMenu();
+        if (page == Page.Main && finishMainPlacementAt < 0f)
+            finishMainPlacementAt = Time.unscaledTime + 0.8f;
+        waitingForHeadPose = page == Page.Main && Time.unscaledTime < finishMainPlacementAt;
+    }
+
     private void Begin()
     {
         if (!room.IsReady)
@@ -156,6 +167,8 @@ public sealed class QuestHuntUi : MonoBehaviour
         if (page == Page.Settings) PlayerPrefs.Save();
         page = next;
         waitingForHeadPose = false;
+        placedWithRoom = room.IsReady;
+        finishMainPlacementAt = -1f;
         adjusting = false;
         Highlight(null);
         main.SetActive(next == Page.Main);
@@ -169,7 +182,7 @@ public sealed class QuestHuntUi : MonoBehaviour
         {
             room.SetToolsVisible(false);
             PlaceMenu();
-            waitingForHeadPose = !room.HeadTracked;
+            waitingForHeadPose = next == Page.Main || !room.HeadTracked;
         }
     }
 
@@ -178,7 +191,7 @@ public sealed class QuestHuntUi : MonoBehaviour
         var head = room.Headset.transform;
         var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
         if (forward.sqrMagnitude < 0.01f) forward = Vector3.ProjectOnPlane(head.up, Vector3.up);
-        var heightOffset = page == Page.Main ? 0.06f : -0.045f;
+        var heightOffset = page == Page.Main ? 0.23f : -0.045f;
         menuCanvas.SetPositionAndRotation(head.position + forward.normalized * 1.24f + Vector3.up * heightOffset,
             Quaternion.LookRotation(forward, Vector3.up));
     }

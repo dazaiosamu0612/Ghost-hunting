@@ -51,7 +51,15 @@ public sealed class GhostPrototypeActor : MonoBehaviour
                 if (cracks == null || !renderer.transform.IsChildOf(cracks.transform)) renderer.enabled = false;
         }
         var marker = transform.Find("Anomaly")?.GetComponent<Renderer>();
-        if (marker != null && anomalyMaterial != null) marker.sharedMaterial = anomalyMaterial;
+        if (marker != null && anomalyMaterial != null)
+        {
+            marker.sharedMaterial = anomalyMaterial;
+            if (kind == Kind.Poltergeist)
+            {
+                marker.transform.localPosition = Vector3.down * 0.27f;
+                marker.transform.localScale = new Vector3(0.20f, 0.02f, 0.20f);
+            }
+        }
         if (kind != Kind.Shadow || cloth == null || skin == null) return;
         var sheet = GetComponentInChildren<SkinnedMeshRenderer>(true);
         if (sheet != null) sheet.sharedMaterials = new[] { cloth, skin };
@@ -89,10 +97,10 @@ public sealed class GhostPrototypeActor : MonoBehaviour
         }
 
         if (anomaly == null) return;
-        anomaly.enabled = !visible && kind != Kind.Shadow && capture < 0f;
+        anomaly.enabled = !visible && kind == Kind.Poltergeist && capture < 0f;
         if (!anomaly.enabled) return;
 
-        var color = kind == Kind.Knocker ? new Color(0.64f, 0.69f, 0.14f) : new Color(0.12f, 0.74f, 1f);
+        var color = new Color(0.12f, 0.74f, 1f);
         var pulse = 0.35f + 0.25f * Mathf.Sin(Time.time * 2.5f + index);
         if (questLook) color.a = 0.52f;
         glow.SetColor(BaseColor, color);

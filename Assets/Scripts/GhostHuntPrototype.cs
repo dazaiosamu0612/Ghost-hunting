@@ -23,6 +23,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         public GhostBehaviorCue Cue;
         public bool Revealed;
         public bool Discovered;
+        public float RevealDistance;
     }
 
     private readonly List<Ghost> ghosts = new List<Ghost>();
@@ -60,6 +61,8 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private Vector3 captureDestination;
     private Quaternion previousView;
     private float shadowPauseUntil;
+    private float nextGhostSound;
+    private float nextPropThrow;
     private bool finished;
     private bool paused;
     private string status = "Выбери прибор из ряда рядом с игроком.";
@@ -166,9 +169,6 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         quest.SetToolsVisible(true);
         foreach (var ghost in ghostPool)
         {
-            var spawn = quest.LocateGhost(ghost.Actor);
-            ghost.BasePosition = spawn.position;
-            ghost.BaseRotation = spawn.rotation;
             ghost.Cue?.SetQuestFloor(quest.FloorY);
             quest.ConfigureActor(ghost.Actor);
         }
@@ -290,14 +290,13 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private void DropHeldTool()
     {
-        var dropPosition = quest != null
-            ? AimRay.GetPoint(Mathf.Min(0.35f, quest.DistanceToSurface(AimRay, 0.4f) * 0.75f))
-            : playerTransform.position + playerTransform.forward * 1.15f + Vector3.up * 1.15f;
-
-        heldTool.DropAt(dropPosition);
+        if (quest != null)
+            heldTool.ReturnToRow();
+        else
+            heldTool.DropAt(playerTransform.position + playerTransform.forward * 1.15f + Vector3.up * 1.15f);
         heldTool = null;
         aimProgress = 0f;
-        status = quest != null ? "Прибор оставлен в воздухе. Чтобы взять его, наведи контроллер и нажми курок." :
+        status = quest != null ? "Прибор вернулся на пояс." :
             "Прибор оставлен в воздухе. Наведи прицел и нажми ЛКМ, чтобы взять.";
     }
 
@@ -327,14 +326,18 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             var detecting = ghost == emfTarget;
             var inLight = ghost == aimed && UvActive;
             if (ghost.Kind == GhostKind.Poltergeist)
-                ghost.Revealed |= detecting || (close && CanSee(ghost));
+            {
+                var horizontalDistance = Vector3.ProjectOnPlane(ghost.Root.transform.position - PlayerPosition, Vector3.up);
+                var nearby = quest == null ? close : horizontalDistance.sqrMagnitude < ghost.RevealDistance * ghost.RevealDistance;
+                ghost.Revealed |= detecting || (nearby && CanSee(ghost));
+            }
             else if (ghost.Kind != GhostKind.Shadow)
                 ghost.Revealed |= close || inLight;
             if (detecting && ghost.Kind == GhostKind.Shadow && !ghost.Weakened && distance <= 3f)
                 Weaken(ghost);
 
             var visible = ghost.Revealed || detecting;
-            ghost.Cue?.Tick(ghost.Kind, visible, ghost.Weakened, PlayerPosition);
+            ghost.Cue?.Tick(ghost.Kind, visible, ghost.Weakened, PlayerPosition, ref nextGhostSound, ref nextPropThrow);
             var weakenedFor = ghost.Weakened ? Time.time - ghost.WeakenedAt : -1f;
             ghost.Actor.Present(visible, distance, ghost.Phase, weakenedFor);
             if (quest != null && !ghost.Discovered && (detecting || (visible && CanSee(ghost))))
@@ -391,6 +394,8 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             _ => new Vector3(Mathf.Cos(phase) * 0.43f + Mathf.Sin(jitter * 19f) * 0.09f,
                 Mathf.Sin(jitter * 17f) * 0.11f, Mathf.Sin(phase) * 0.43f)
         };
+        if (quest != null && ghost.Kind == GhostKind.Poltergeist)
+            offset *= 0.18f;
         var position = ghost.BasePosition + ghost.BaseRotation * offset;
         if (quest == null || quest.Contains(position)) ghost.Root.transform.position = position;
     }
@@ -529,6 +534,17 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         for (var i = 0; i < waveTarget; i++)
         {
             var ghost = ghostPool[firstGhost + i];
+            if (quest != null)
+            {
+                var spawn = quest.LocateGhost(ghost.Actor);
+                ghost.BasePosition = spawn.position;
+                ghost.BaseRotation = spawn.rotation;
+                if (ghost.Kind == GhostKind.Poltergeist)
+                {
+                    var horizontalDistance = Vector3.ProjectOnPlane(spawn.position - PlayerPosition, Vector3.up).magnitude;
+                    ghost.RevealDistance = Mathf.Clamp(horizontalDistance - 0.25f, 0.3f, 1.4f);
+                }
+            }
             ghost.Root.transform.SetPositionAndRotation(ghost.BasePosition, ghost.BaseRotation);
             ghost.Revealed = false;
             ghost.Discovered = false;
@@ -539,9 +555,8 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             ghosts.Add(ghost);
         }
 
-        status = heldTool != null
-            ? "Волна " + wave + ": поймай " + waveTarget + " призраков."
-            : "Волна " + wave + ": выбери прибор из ряда рядом с игроком.";
+        status = heldTool != null ? "Волна " + wave + ": поймай " + waveTarget + " призраков." :
+            quest != null ? "Выбери прибор на поясе." : "Выбери прибор из ряда рядом с игроком.";
     }
 
     private void CompleteWave()
@@ -581,6 +596,8 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         scanningGhost = null;
         emfTarget = null;
         aimProgress = 0f;
+        nextGhostSound = 0f;
+        nextPropThrow = 0f;
         foreach (var ghost in ghostPool) ghost.Root.SetActive(false);
         ghosts.Clear();
         wave = 1;

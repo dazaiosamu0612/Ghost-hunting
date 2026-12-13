@@ -34,7 +34,9 @@ public sealed class GhostVisualRig : MonoBehaviour
         if (!visible && !capturing) return;
 
         var strength = weakened ? Mathf.Clamp01(weakenedFor / 0.58f) : 0f;
-        model.localScale = Vector3.one * (capturing ? Mathf.Lerp(1f, 0.07f, captureProgress * captureProgress) : 1f);
+        var size = kind == Kind.Poltergeist ? 0.55f : 1f;
+        model.localScale = Vector3.one * size *
+            (capturing ? Mathf.Lerp(1f, 0.07f, captureProgress * captureProgress) : 1f);
         if (kind == Kind.Knocker)
         {
             var stepped = Mathf.Floor(phase * 5f) / 5f;
