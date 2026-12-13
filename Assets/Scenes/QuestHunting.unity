@@ -161,7 +161,7 @@ GameObject:
   - component: {fileID: 17777005}
   - component: {fileID: 17777007}
   - component: {fileID: 17777006}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: EMF badge
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -237,7 +237,7 @@ GameObject:
   - component: {fileID: 29759158}
   - component: {fileID: 29759157}
   - component: {fileID: 29759156}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u0412\u044B\u0439\u0442\u0438 \u0438\u0437 \u0438\u0433\u0440\u044B"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -357,7 +357,7 @@ GameObject:
   - component: {fileID: 39156199}
   - component: {fileID: 39156201}
   - component: {fileID: 39156200}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Level
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1069,7 +1069,7 @@ GameObject:
   - component: {fileID: 115103263}
   - component: {fileID: 115103262}
   - component: {fileID: 115103261}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u041D\u0430\u0447\u0430\u0442\u044C \u0438\u0433\u0440\u0443"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1354,7 +1354,7 @@ GameObject:
   - component: {fileID: 133229764}
   - component: {fileID: 133229766}
   - component: {fileID: 133229765}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1451,7 +1451,7 @@ GameObject:
   - component: {fileID: 143393693}
   - component: {fileID: 143393695}
   - component: {fileID: 143393694}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Top accent
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1526,7 +1526,7 @@ GameObject:
   - component: {fileID: 156913794}
   - component: {fileID: 156913796}
   - component: {fileID: 156913795}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u041A\u0423\u041F\u041E\u041B"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1863,7 +1863,7 @@ GameObject:
   - component: {fileID: 184322315}
   - component: {fileID: 184322317}
   - component: {fileID: 184322316}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Section title
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2681,7 +2681,7 @@ GameObject:
   - component: {fileID: 249983323}
   - component: {fileID: 249983322}
   - component: {fileID: 249983321}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u043A\u043E\u043C\u043D\u0430\u0442\u0443"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2801,7 +2801,7 @@ GameObject:
   - component: {fileID: 252005299}
   - component: {fileID: 252005301}
   - component: {fileID: 252005300}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Top accent
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3124,7 +3124,7 @@ GameObject:
   - component: {fileID: 307802153}
   - component: {fileID: 307802155}
   - component: {fileID: 307802154}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u0422\u0435\u043D\u044C"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4030,7 +4030,7 @@ GameObject:
   - component: {fileID: 398973164}
   - component: {fileID: 398973166}
   - component: {fileID: 398973165}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Top accent
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4392,7 +4392,7 @@ GameObject:
   - component: {fileID: 416241268}
   - component: {fileID: 416241270}
   - component: {fileID: 416241269}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u0423\u0424"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4636,7 +4636,7 @@ GameObject:
   - component: {fileID: 425070530}
   - component: {fileID: 425070532}
   - component: {fileID: 425070531}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5078,7 +5078,7 @@ GameObject:
   - component: {fileID: 436136448}
   - component: {fileID: 436136447}
   - component: {fileID: 436136446}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5198,7 +5198,7 @@ GameObject:
   - component: {fileID: 441469005}
   - component: {fileID: 441469007}
   - component: {fileID: 441469006}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Rail
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5274,7 +5274,7 @@ GameObject:
   - component: {fileID: 444742045}
   - component: {fileID: 444742047}
   - component: {fileID: 444742046}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Volume percentage
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5387,7 +5387,7 @@ GameObject:
   - component: {fileID: 449697990}
   - component: {fileID: 449697992}
   - component: {fileID: 449697991}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Minimum
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5528,7 +5528,7 @@ GameObject:
   - component: {fileID: 466488304}
   - component: {fileID: 466488306}
   - component: {fileID: 466488305}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u041F\u043E\u043B\u0442\u0435\u0440\u0433\u0435\u0439\u0441\u0442"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5607,7 +5607,7 @@ GameObject:
   - component: {fileID: 466910272}
   - component: {fileID: 466910274}
   - component: {fileID: 466910273}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Radar scan
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5926,7 +5926,7 @@ GameObject:
   - component: {fileID: 493824981}
   - component: {fileID: 493824983}
   - component: {fileID: 493824982}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u0422\u0435\u043D\u044C"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6197,7 +6197,7 @@ GameObject:
   - component: {fileID: 530957990}
   - component: {fileID: 530957989}
   - component: {fileID: 530957988}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u0412 \u0433\u043B\u0430\u0432\u043D\u043E\u0435 \u043C\u0435\u043D\u044E"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6403,7 +6403,7 @@ GameObject:
   - component: {fileID: 547672708}
   - component: {fileID: 547672710}
   - component: {fileID: 547672709}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Outline
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7118,7 +7118,7 @@ GameObject:
   - component: {fileID: 620980403}
   - component: {fileID: 620980402}
   - component: {fileID: 620980401}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u041D\u0430\u0447\u0430\u0442\u044C \u0437\u0430\u043D\u043E\u0432\u043E"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7745,7 +7745,7 @@ GameObject:
   - component: {fileID: 700301525}
   - component: {fileID: 700301527}
   - component: {fileID: 700301526}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Outline
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7820,7 +7820,7 @@ GameObject:
   - component: {fileID: 709566903}
   - component: {fileID: 709566905}
   - component: {fileID: 709566904}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Time card
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8055,7 +8055,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 727343637}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Room Setup
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8267,7 +8267,7 @@ GameObject:
   - component: {fileID: 733730146}
   - component: {fileID: 733730148}
   - component: {fileID: 733730147}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Audio settings
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8596,7 +8596,7 @@ GameObject:
   - component: {fileID: 756044543}
   - component: {fileID: 756044545}
   - component: {fileID: 756044544}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u041F\u043E\u043B\u0442\u0435\u0440\u0433\u0435\u0439\u0441\u0442"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8836,7 +8836,7 @@ GameObject:
   - component: {fileID: 782725605}
   - component: {fileID: 782725607}
   - component: {fileID: 782725606}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: EMF
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9249,7 +9249,7 @@ GameObject:
   - component: {fileID: 825830988}
   - component: {fileID: 825830990}
   - component: {fileID: 825830989}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Section title
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9588,7 +9588,7 @@ GameObject:
   - component: {fileID: 855144708}
   - component: {fileID: 855144710}
   - component: {fileID: 855144709}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Section label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9667,7 +9667,7 @@ GameObject:
   - component: {fileID: 858913124}
   - component: {fileID: 858913126}
   - component: {fileID: 858913125}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Volume label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9746,7 +9746,7 @@ GameObject:
   - component: {fileID: 868439625}
   - component: {fileID: 868439627}
   - component: {fileID: 868439626}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Section label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10037,7 +10037,7 @@ GameObject:
   - component: {fileID: 909411930}
   - component: {fileID: 909411932}
   - component: {fileID: 909411931}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10117,7 +10117,7 @@ GameObject:
   - component: {fileID: 924139957}
   - component: {fileID: 924139956}
   - component: {fileID: 924139955}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u0412 \u043C\u0435\u043D\u044E"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10420,7 +10420,7 @@ GameObject:
   - component: {fileID: 939972110}
   - component: {fileID: 939972112}
   - component: {fileID: 939972111}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Section title
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10499,7 +10499,7 @@ GameObject:
   - component: {fileID: 945358347}
   - component: {fileID: 945358349}
   - component: {fileID: 945358348}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Section label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10802,7 +10802,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 982168055}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Main Menu
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10849,7 +10849,7 @@ GameObject:
   - component: {fileID: 992541407}
   - component: {fileID: 992541409}
   - component: {fileID: 992541408}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11125,7 +11125,7 @@ GameObject:
   - component: {fileID: 1031487694}
   - component: {fileID: 1031487696}
   - component: {fileID: 1031487695}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Title
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11543,7 +11543,7 @@ GameObject:
   - component: {fileID: 1092745054}
   - component: {fileID: 1092745056}
   - component: {fileID: 1092745055}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Time caption
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11741,7 +11741,7 @@ GameObject:
   - component: {fileID: 1143539150}
   - component: {fileID: 1143539152}
   - component: {fileID: 1143539151}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Waves card
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11816,7 +11816,7 @@ GameObject:
   - component: {fileID: 1154478419}
   - component: {fileID: 1154478421}
   - component: {fileID: 1154478420}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Room status background
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12106,7 +12106,7 @@ GameObject:
   - component: {fileID: 1181394369}
   - component: {fileID: 1181394371}
   - component: {fileID: 1181394370}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u0422\u0435\u043D\u044C instructions"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12531,6 +12531,7 @@ Transform:
   - {fileID: 1200000013}
   - {fileID: 839389245}
   - {fileID: 1073592102}
+  - {fileID: 1383253465}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1200000002
@@ -16517,7 +16518,7 @@ GameObject:
   - component: {fileID: 1206363644}
   - component: {fileID: 1206363646}
   - component: {fileID: 1206363645}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Dark panel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19781,7 +19782,7 @@ GameObject:
   - component: {fileID: 1226488640}
   - component: {fileID: 1226488642}
   - component: {fileID: 1226488641}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20168,7 +20169,7 @@ GameObject:
   - component: {fileID: 1273808423}
   - component: {fileID: 1273808425}
   - component: {fileID: 1273808424}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Top accent
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20789,7 +20790,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1329214805}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Hunt Rules
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20848,7 +20849,7 @@ GameObject:
   - component: {fileID: 1329691827}
   - component: {fileID: 1329691829}
   - component: {fileID: 1329691828}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u0423\u0424 badge"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20923,7 +20924,7 @@ GameObject:
   - component: {fileID: 1360249247}
   - component: {fileID: 1360249249}
   - component: {fileID: 1360249248}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u0421\u0442\u0443\u043A\u0430\u0447"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20998,7 +20999,7 @@ GameObject:
   - component: {fileID: 1377574262}
   - component: {fileID: 1377574264}
   - component: {fileID: 1377574263}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Dark panel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21244,7 +21245,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1383253465}
   - component: {fileID: 1383253466}
-  m_Layer: 0
+  - component: {fileID: 1383253467}
+  m_Layer: 3
   m_Name: Hunt Menus
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21258,7 +21260,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1383253464}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 1.24}
   m_LocalScale: {x: 0.00115, y: 0.00115, z: 0.00115}
   m_ConstrainProportionsScale: 0
@@ -21268,11 +21270,11 @@ RectTransform:
   - {fileID: 1568733637}
   - {fileID: 727343637}
   - {fileID: 1503980224}
-  m_Father: {fileID: 1868648591}
+  m_Father: {fileID: 1200000001}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0.243}
   m_SizeDelta: {x: 760, y: 500}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!223 &1383253466
@@ -21298,6 +21300,34 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 30
   m_TargetDisplay: 0
+--- !u!114 &1383253467
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1383253464}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee10491ef6d5d1d49a270cf6b09bdc19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _mipmapMode: 0
+  _dynamicResolution: 1
+  _redrawResolutionThreshold: 2147483647
+  rectTransform: {fileID: 1383253465}
+  maxTextureSize: 2048
+  manualRedraw: 0
+  renderInterval: 1
+  renderIntervalFrameOffset: 0
+  superSample: 0
+  layer: 5
+  opacity: 2
+  shape: 0
+  curveRadius: 1
+  overlapMask: 0
+  compositionMode: 1
+  _overlayEnabled: 1
 --- !u!82 &1386820074
 AudioSource:
   m_ObjectHideFlags: 0
@@ -21769,7 +21799,7 @@ GameObject:
   - component: {fileID: 1395104466}
   - component: {fileID: 1395104468}
   - component: {fileID: 1395104467}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Section label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21848,7 +21878,7 @@ GameObject:
   - component: {fileID: 1399046882}
   - component: {fileID: 1399046884}
   - component: {fileID: 1399046883}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21928,7 +21958,7 @@ GameObject:
   - component: {fileID: 1404209681}
   - component: {fileID: 1404209680}
   - component: {fileID: 1404209679}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u041D\u0430\u0447\u0430\u0442\u044C \u0438\u0433\u0440\u0443"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22348,7 +22378,7 @@ GameObject:
   - component: {fileID: 1475638712}
   - component: {fileID: 1475638714}
   - component: {fileID: 1475638713}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Thumb
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22423,7 +22453,7 @@ GameObject:
   - component: {fileID: 1477470765}
   - component: {fileID: 1477470767}
   - component: {fileID: 1477470766}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Room caption
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22503,7 +22533,7 @@ GameObject:
   - component: {fileID: 1477964989}
   - component: {fileID: 1477964991}
   - component: {fileID: 1477964990}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Dark panel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22907,7 +22937,7 @@ GameObject:
   - component: {fileID: 1493276892}
   - component: {fileID: 1493276894}
   - component: {fileID: 1493276893}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Elapsed time
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23072,7 +23102,7 @@ GameObject:
   - component: {fileID: 1498036404}
   - component: {fileID: 1498036406}
   - component: {fileID: 1498036405}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Section title
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23181,7 +23211,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1503980224}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Results
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23362,7 +23392,7 @@ GameObject:
   - component: {fileID: 1520117798}
   - component: {fileID: 1520117800}
   - component: {fileID: 1520117799}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Outline
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24116,7 +24146,7 @@ GameObject:
   - component: {fileID: 1559328591}
   - component: {fileID: 1559328593}
   - component: {fileID: 1559328592}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: MR description
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24193,7 +24223,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1568733637}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Settings
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24303,7 +24333,7 @@ GameObject:
   - component: {fileID: 1594904261}
   - component: {fileID: 1594904263}
   - component: {fileID: 1594904262}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Dark panel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24676,7 +24706,7 @@ GameObject:
   - component: {fileID: 1638304337}
   - component: {fileID: 1638304336}
   - component: {fileID: 1638304335}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u0432 \u043C\u0435\u043D\u044E"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25105,7 +25135,7 @@ GameObject:
   - component: {fileID: 1652513885}
   - component: {fileID: 1652513887}
   - component: {fileID: 1652513886}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Maximum
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25299,7 +25329,7 @@ GameObject:
   - component: {fileID: 1659925352}
   - component: {fileID: 1659925354}
   - component: {fileID: 1659925353}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25464,7 +25494,7 @@ GameObject:
   - component: {fileID: 1664118617}
   - component: {fileID: 1664118619}
   - component: {fileID: 1664118618}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u0421\u0442\u0443\u043A\u0430\u0447"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25730,7 +25760,7 @@ GameObject:
   - component: {fileID: 1705691696}
   - component: {fileID: 1705691698}
   - component: {fileID: 1705691697}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u041A\u0423\u041F\u041E\u041B badge"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25893,7 +25923,7 @@ GameObject:
   - component: {fileID: 1707197195}
   - component: {fileID: 1707197197}
   - component: {fileID: 1707197196}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Room message
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26048,7 +26078,7 @@ GameObject:
   - component: {fileID: 1712569561}
   - component: {fileID: 1712569563}
   - component: {fileID: 1712569562}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26127,7 +26157,7 @@ GameObject:
   - component: {fileID: 1730012318}
   - component: {fileID: 1730012320}
   - component: {fileID: 1730012319}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Outline
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26515,7 +26545,7 @@ GameObject:
   - component: {fileID: 1755366800}
   - component: {fileID: 1755366802}
   - component: {fileID: 1755366801}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Completed waves
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26594,7 +26624,7 @@ GameObject:
   - component: {fileID: 1776432251}
   - component: {fileID: 1776432253}
   - component: {fileID: 1776432252}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Top accent
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27362,7 +27392,7 @@ GameObject:
   - component: {fileID: 1814042502}
   - component: {fileID: 1814042501}
   - component: {fileID: 1814042500}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u041D\u0430\u0437\u0430\u0434"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27980,7 +28010,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1857007668}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Volume hit area
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28335,9 +28365,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 459718, guid: 126d619cf4daa52469682f85c1378b4a, type: 3}
       insertIndex: -1
       addedObject: {fileID: 583665731}
-    - targetCorrespondingSourceObject: {fileID: 459718, guid: 126d619cf4daa52469682f85c1378b4a, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1383253465}
     - targetCorrespondingSourceObject: {fileID: 400002, guid: 126d619cf4daa52469682f85c1378b4a, type: 3}
       insertIndex: -1
       addedObject: {fileID: 45630543}
@@ -28462,7 +28489,7 @@ GameObject:
   - component: {fileID: 1872124812}
   - component: {fileID: 1872124814}
   - component: {fileID: 1872124813}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Radar backdrop
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29168,7 +29195,7 @@ GameObject:
   - component: {fileID: 1951717980}
   - component: {fileID: 1951717982}
   - component: {fileID: 1951717981}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29280,7 +29307,7 @@ GameObject:
   - component: {fileID: 1960349698}
   - component: {fileID: 1960349700}
   - component: {fileID: 1960349699}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Outline
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29503,7 +29530,7 @@ GameObject:
   - component: {fileID: 1988958269}
   - component: {fileID: 1988958271}
   - component: {fileID: 1988958270}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u0421\u0442\u0443\u043A\u0430\u0447 instructions"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29925,7 +29952,7 @@ GameObject:
   - component: {fileID: 2029875486}
   - component: {fileID: 2029875488}
   - component: {fileID: 2029875487}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Label
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30244,7 +30271,7 @@ GameObject:
   - component: {fileID: 2061535215}
   - component: {fileID: 2061535217}
   - component: {fileID: 2061535216}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Dark panel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30941,7 +30968,7 @@ GameObject:
   - component: {fileID: 2136582599}
   - component: {fileID: 2136582601}
   - component: {fileID: 2136582600}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Waves caption
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31020,7 +31047,7 @@ GameObject:
   - component: {fileID: 2143745667}
   - component: {fileID: 2143745669}
   - component: {fileID: 2143745668}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: "\u041F\u043E\u043B\u0442\u0435\u0440\u0433\u0435\u0439\u0441\u0442 instructions"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
