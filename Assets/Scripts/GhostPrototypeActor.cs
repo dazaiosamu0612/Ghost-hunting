@@ -22,7 +22,9 @@ public sealed class GhostPrototypeActor : MonoBehaviour
 
         anomaly = transform.Find("Anomaly")?.GetComponent<Renderer>();
         targetCollider = GetComponent<Collider>();
-        ghostRenderers = GetComponentsInChildren<Renderer>(true);
+        var cue = GetComponent<GhostBehaviorCue>();
+        ghostRenderers = System.Array.FindAll(GetComponentsInChildren<Renderer>(true),
+            renderer => cue == null || !cue.OwnsSilhouette(renderer));
         glow = new MaterialPropertyBlock();
 
         foreach (var renderer in ghostRenderers)
@@ -66,7 +68,7 @@ public sealed class GhostPrototypeActor : MonoBehaviour
         }
 
         if (anomaly == null) return;
-        anomaly.enabled = !revealed;
+        anomaly.enabled = !revealed && kind != GhostHuntPrototype.GhostKind.Shadow;
         var pulse = 0.35f + 0.25f * Mathf.Sin(Time.time * 2.5f + index);
         anomaly.GetPropertyBlock(glow);
         glow.SetColor("_BaseColor", bodyColor);

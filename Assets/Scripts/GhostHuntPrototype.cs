@@ -21,6 +21,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         public Vector3 BasePosition;
         public Quaternion BaseRotation;
         public GhostPrototypeActor Actor;
+        public GhostBehaviorCue Cue;
         public bool Revealed;
     }
 
@@ -39,6 +40,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private float aimProgress;
     private Ghost scanningGhost;
     private GhostToolDisplay placedTrap;
+    private Transform placedSurface;
     private const float CaptureRadius = 1.65f;
     private bool finished;
     private bool paused;
@@ -79,6 +81,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
                 Root = actor.gameObject,
                 Kind = actor.kind,
                 Actor = actor,
+                Cue = actor.GetComponent<GhostBehaviorCue>(),
                 BaseRotation = actor.transform.rotation,
                 BasePosition = actor.transform.position,
                 Phase = Random.Range(0f, 6.28f)
@@ -187,7 +190,11 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         if (heldTool != null)
             heldTool.ReturnToRow();
 
-        if (display == placedTrap) placedTrap = null;
+        if (display == placedTrap)
+        {
+            placedTrap = null;
+            placedSurface = null;
+        }
         heldTool = display;
         heldTool.PickUp(handAnchor);
         aimProgress = 0f;
@@ -233,8 +240,10 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             var usingEmf = heldTool != null && CurrentTool == Tool.Emf;
             var detecting = usingEmf && ghost.Actor.IsInBeam(ray, 12f);
             var inLight = ghost == aimed && uvBeam != null && uvBeam.enabled;
-            ghost.Revealed |= close || inLight;
-            ghost.Actor.SetAppearance(ghost.Revealed || detecting, ghost.Weakened);
+            ghost.Revealed |= ghost.Kind != GhostKind.Shadow && (close || inLight);
+            var visible = ghost.Revealed || detecting;
+            ghost.Actor.SetAppearance(visible, ghost.Weakened);
+            ghost.Cue?.Tick(playerCamera, visible, ghost.Weakened);
 
             if (usingEmf && ghost.Kind == GhostKind.Shadow && !ghost.Weakened &&
                 Vector3.Distance(playerTransform.position, ghost.Root.transform.position) <= 3f)
@@ -278,6 +287,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         }
 
         placedTrap = heldTool;
+        placedSurface = hit.collider.transform;
         placedTrap.PlaceTrap(hit.point);
         heldTool = null;
         aimProgress = 0f;
@@ -292,7 +302,11 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         var nearest = CaptureRadius * CaptureRadius;
         foreach (var ghost in ghosts)
         {
-            if (!ghost.Weakened && ghost.Kind != GhostKind.Poltergeist) continue;
+            if (ghost.Kind == GhostKind.Poltergeist)
+            {
+                if (ghost.Cue == null || !ghost.Cue.OwnsSurface(placedSurface)) continue;
+            }
+            else if (!ghost.Weakened) continue;
             var offset = ghost.Root.transform.position - placedTrap.TrapFieldCenter;
             var distance = offset.sqrMagnitude;
             if (offset.y < 0f || distance > nearest) continue;
@@ -320,6 +334,16 @@ public sealed class GhostHuntPrototype : MonoBehaviour
 
     private void StartWave()
     {
+        foreach (var ghost in ghostPool)
+        {
+            if (placedTrap != null && ghost.Cue != null && ghost.Cue.OwnsSurface(placedSurface))
+            {
+                placedTrap.ReturnToRow();
+                placedTrap = null;
+                placedSurface = null;
+            }
+            ghost.Cue?.SetFurnitureVisible(false);
+        }
         captured = 0;
         waveTarget = 2 + wave;
         var previousWaveCount = wave - 1;
@@ -332,6 +356,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             ghost.Revealed = false;
             ghost.Phase = Random.Range(0f, 6.28f);
             ghost.Weakened = false;
+            ghost.Cue?.SetFurnitureVisible(true);
             ghost.Root.SetActive(true);
             ghost.Actor.SetAppearance(false, false);
             ghosts.Add(ghost);
@@ -362,6 +387,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             display.ReturnToRow();
         heldTool = null;
         placedTrap = null;
+        placedSurface = null;
         scanningGhost = null;
         aimProgress = 0f;
         foreach (var ghost in ghostPool) ghost.Root.SetActive(false);
