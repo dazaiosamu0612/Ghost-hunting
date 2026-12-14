@@ -135,6 +135,27 @@ public sealed class GhostToolDisplay : MonoBehaviour
         return distance;
     }
 
+    public bool CanPickUpPlacedTrap(Ray ray, float reach)
+    {
+        if (!trapPlaced || !isActiveAndEnabled) return false;
+        const float aimTolerance = 0.08f;
+        foreach (var toolCollider in colliders)
+        {
+            if (!toolCollider.enabled || !toolCollider.gameObject.activeInHierarchy) continue;
+            if (toolCollider.Raycast(ray, out _, reach)) return true;
+            if ((toolCollider.ClosestPoint(ray.origin) - ray.origin).sqrMagnitude < 0.04f * 0.04f)
+                return true;
+
+            var alongRay = Vector3.Dot(toolCollider.bounds.center - ray.origin, ray.direction);
+            if (alongRay < -aimTolerance || alongRay > reach) continue;
+
+            var point = ray.GetPoint(Mathf.Max(0f, alongRay));
+            if ((toolCollider.ClosestPoint(point) - point).sqrMagnitude <= aimTolerance * aimTolerance)
+                return true;
+        }
+        return false;
+    }
+
     public void ReturnToRow()
     {
         CacheHomePose();

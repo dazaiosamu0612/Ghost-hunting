@@ -53,6 +53,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private Ghost scanningGhost;
     private Ghost emfTarget;
     private GhostToolDisplay placedTrap;
+    private bool pickUpTrapAfterCapture;
     private const float CaptureRadius = 1.65f;
     private const float CaptureDuration = 0.62f;
     private Ghost captive;
@@ -197,7 +198,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             DropHeldTool();
         else if (quest.UsePressed && heldTool != null && CurrentTool == Tool.Trap)
             TryTrap();
-        else if (quest.TriggerPressed && !quest.UseHeld)
+        else if (quest.TriggerPressed)
             TrySelectTool();
         UpdateGhosts();
         UpdateTrap();
@@ -296,8 +297,17 @@ public sealed class GhostHuntPrototype : MonoBehaviour
     private bool TrySelectTool()
     {
         var ray = AimRay;
+        var reach = quest != null ? quest.DistanceToSurface(ray, 3f) : 3f;
         if (quest != null)
         {
+            // Room geometry can meet the trap collider at the surface. Allow a small
+            // contact tolerance and target the placed trap directly past ghost colliders.
+            if (placedTrap != null && placedTrap.CanPickUpPlacedTrap(ray, Mathf.Min(3f, reach + 0.04f)))
+            {
+                PickUpPlacedTrap();
+                return true;
+            }
+
             GhostToolDisplay nearby = null;
             var nearestDistance = 0.08f * 0.08f;
             foreach (var tool in toolDisplays)
@@ -313,13 +323,21 @@ public sealed class GhostHuntPrototype : MonoBehaviour
                 return true;
             }
         }
-        var reach = quest != null ? quest.DistanceToSurface(ray, 3f) : 3f;
         if (!Physics.Raycast(ray, out var hit, reach)) return false;
         var display = hit.collider.GetComponentInParent<GhostToolDisplay>();
         if (display == null) return false;
 
-        if (display != placedTrap || captive == null) SelectTool(display);
+        if (display == placedTrap) PickUpPlacedTrap();
+        else SelectTool(display);
         return true;
+    }
+
+    private void PickUpPlacedTrap()
+    {
+        if (captive != null)
+            pickUpTrapAfterCapture = true;
+        else if (placedTrap != null)
+            SelectTool(placedTrap);
     }
 
     private void SelectTool(GhostToolDisplay display)
@@ -498,7 +516,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             FindGhost(hit.transform) == null && hit.collider.GetComponentInParent<GhostToolDisplay>() == null;
         if (!surfaceFound)
         {
-            status = quest != null ? "Наведи контроллер на пол или стол и нажми курок." :
+            status = quest != null ? "Наведи контроллер на пол или стол и нажми B." :
                 "Наведи прицел на пол или стол в пределах 3 м и нажми ЛКМ.";
             return;
         }
@@ -559,6 +577,11 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         totalCaptured++;
         status = "Призрак пойман. Ловушку можно забрать.";
         if (captured >= waveTarget) CompleteWave();
+        if (pickUpTrapAfterCapture)
+        {
+            pickUpTrapAfterCapture = false;
+            PickUpPlacedTrap();
+        }
     }
 
     private Ghost FindGhost(Transform hit)
@@ -639,6 +662,7 @@ public sealed class GhostHuntPrototype : MonoBehaviour
             display.ReturnToRow();
         heldTool = null;
         placedTrap = null;
+        pickUpTrapAfterCapture = false;
         captive = null;
         scanningGhost = null;
         emfTarget = null;
