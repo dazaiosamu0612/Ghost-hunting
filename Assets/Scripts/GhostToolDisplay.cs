@@ -125,9 +125,22 @@ public sealed class GhostToolDisplay : MonoBehaviour
 
     public void UseBeltSlot() => holstered = true;
 
+    private bool IsOnBelt => holstered && !isHeld && !isDropped && isActiveAndEnabled;
+
+    public float BeltAimDistance(Ray ray, float reach)
+    {
+        if (!IsOnBelt) return float.PositiveInfinity;
+        var distance = float.PositiveInfinity;
+        foreach (var toolCollider in colliders)
+            if (toolCollider.enabled && toolCollider.gameObject.activeInHierarchy &&
+                toolCollider.Raycast(ray, out var hit, reach))
+                distance = Mathf.Min(distance, hit.distance);
+        return distance;
+    }
+
     public float BeltDistanceSquared(Vector3 handPosition)
     {
-        if (!holstered || isHeld || isDropped || !isActiveAndEnabled) return float.PositiveInfinity;
+        if (!IsOnBelt) return float.PositiveInfinity;
         var distance = float.PositiveInfinity;
         foreach (var toolCollider in colliders)
             if (toolCollider.enabled && toolCollider.gameObject.activeInHierarchy)

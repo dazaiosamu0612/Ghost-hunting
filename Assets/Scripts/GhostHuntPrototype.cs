@@ -300,6 +300,8 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         var reach = quest != null ? quest.DistanceToSurface(ray, 3f) : 3f;
         if (quest != null)
         {
+            // The belt moves with the player and can be newer than the last physics step.
+            Physics.SyncTransforms();
             // Room geometry can meet the trap collider at the surface. Allow a small
             // contact tolerance and target the placed trap directly past ghost colliders.
             if (placedTrap != null && placedTrap.CanPickUpPlacedTrap(ray, Mathf.Min(3f, reach + 0.04f)))
@@ -308,18 +310,10 @@ public sealed class GhostHuntPrototype : MonoBehaviour
                 return true;
             }
 
-            GhostToolDisplay nearby = null;
-            var nearestDistance = 0.08f * 0.08f;
-            foreach (var tool in toolDisplays)
+            var beltTool = FindBeltTool(ray);
+            if (beltTool != null)
             {
-                var distance = tool.BeltDistanceSquared(ray.origin);
-                if (distance >= nearestDistance) continue;
-                nearby = tool;
-                nearestDistance = distance;
-            }
-            if (nearby != null)
-            {
-                SelectTool(nearby);
+                SelectTool(beltTool);
                 return true;
             }
         }
@@ -330,6 +324,31 @@ public sealed class GhostHuntPrototype : MonoBehaviour
         if (display == placedTrap) PickUpPlacedTrap();
         else SelectTool(display);
         return true;
+    }
+
+    private GhostToolDisplay FindBeltTool(Ray ray)
+    {
+        GhostToolDisplay aimed = null;
+        GhostToolDisplay nearby = null;
+        var nearestHit = float.PositiveInfinity;
+        var nearestHand = 0.10f * 0.10f;
+        foreach (var tool in toolDisplays)
+        {
+            var hit = tool.BeltAimDistance(ray, 1.2f);
+            if (hit < nearestHit)
+            {
+                aimed = tool;
+                nearestHit = hit;
+            }
+
+            var handDistance = tool.BeltDistanceSquared(ray.origin);
+            if (handDistance < nearestHand)
+            {
+                nearby = tool;
+                nearestHand = handDistance;
+            }
+        }
+        return aimed != null ? aimed : nearby;
     }
 
     private void PickUpPlacedTrap()
